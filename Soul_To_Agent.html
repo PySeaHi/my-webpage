@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<title>Soul App 6.44.0 逆向全流程学习笔记 | 技术作品集</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+:root{
+  --brand-rgb:37,99,235;
+  --accent-rgb:249,115,22;
+  --code-bg:#282c34;
+  --card-bg:rgba(255,255,255,.92);
+}
+*{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','HarmonyOS Sans SC','Microsoft YaHei',sans-serif;
+  background:linear-gradient(135deg,#f8fafc 0%,#f1f5f9 50%,#e0f2fe 100%);
+  min-height:100vh;
+  padding-bottom:env(safe-area-inset-bottom);
+  color:#334155;
+}
+
+/* ============ 代码块 ============ */
+.code-block{
+  background:var(--code-bg);
+  border-radius:12px;
+  font-family:'SF Mono','Menlo','Consolas','JetBrains Mono',monospace;
+  font-size:13px;line-height:1.68;
+  overflow-x:auto;-webkit-overflow-scrolling:touch;
+  position:relative;margin:14px 0;
+}
+.code-block pre{margin:0;padding:16px 18px;min-width:100%;}
+.code-block code{font-size:inherit;white-space:pre;word-break:normal;word-wrap:normal;background:none;padding:0;color:#abb2bf;}
+.code-block::-webkit-scrollbar{height:6px;}
+.code-block::-webkit-scrollbar-track{background:#21252b;border-radius:0 0 12px 12px;}
+.code-block::-webkit-scrollbar-thumb{background:#4b5263;border-radius:3px;}
+.copy-btn{position:absolute;top:9px;right:9px;z-index:2;
+  font-family:'SF Mono',monospace;font-size:11px;letter-spacing:.04em;
+  padding:4px 10px;border-radius:7px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#cfe0f5;
+  opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s,background .2s;}
+.code-block:hover .copy-btn{opacity:1;transform:none;}
+.copy-btn:hover{background:rgba(59,130,246,.4);color:#fff;}
+.copy-btn.done{background:rgba(16,185,129,.4);color:#eafff6;}
+
+/* ============ 通用卡 ============ */
+.glass-card{
+  background:var(--card-bg);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 4px 24px rgba(0,0,0,.06);
+  transition:all .3s cubic-bezier(.4,0,.2,1);
+}
+.glass-card.hoverable:hover{box-shadow:0 12px 40px rgba(37,99,235,.12);transform:translateY(-2px);}
+
+.badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;}
+
+.section-title{background:linear-gradient(135deg,#1e40af,#3b82f6,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.step-number{background:linear-gradient(135deg,#2563eb,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+
+/* ============ 章节块 ============ */
+.doc-section{
+  background:var(--card-bg);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 4px 24px rgba(0,0,0,.06);
+  border-radius:20px;
+  padding:26px 24px;
+  position:relative;overflow:hidden;
+}
+.doc-section::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(180deg,#3b82f6,#8b5cf6,#f97316);
+}
+.sec-title{font-size:20px;font-weight:800;color:#0f172a;line-height:1.35;letter-spacing:.01em;
+  padding-bottom:13px;margin-bottom:18px;border-bottom:1px dashed rgba(100,116,139,.25);
+  display:flex;align-items:center;gap:10px;}
+.sub-title{font-size:16px;font-weight:700;color:#0f172a;margin:24px 0 10px;padding-left:11px;
+  border-left:3px solid #3b82f6;line-height:1.45;}
+.sub-title:first-of-type{margin-top:6px;}
+
+p.body-text{font-size:15.5px;line-height:1.78;color:#475569;margin:8px 0;}
+.body-text strong{color:#0f172a;font-weight:700;}
+ol.decimal,ul.dash{margin:8px 0;padding-left:22px;}
+ol.decimal li,ul.dash li{font-size:15.5px;line-height:1.74;color:#475569;margin-bottom:6px;}
+code.inl{font-family:'SF Mono','Menlo',monospace;font-size:.88em;background:rgba(37,99,235,.08);
+  color:#1d4ed8;padding:.12em .4em;border-radius:5px;word-break:break-word;}
+
+/* 圆点列表 */
+ul.dot-list{list-style:none;padding-left:0;margin:8px 0;}
+ul.dot-list li{position:relative;padding-left:16px;font-size:15.5px;line-height:1.74;color:#475569;margin-bottom:6px;}
+ul.dot-list li::before{content:'';position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:#3b82f6;}
+ul.dot-list li ul{margin-top:6px;}
+ul.dot-list li ul li{font-size:14.5px;color:#64748b;}
+ul.dot-list li ul li::before{background:#f97316;}
+
+/* ============ 提示卡 ============ */
+.callout{border-radius:13px;padding:13px 16px;margin:14px 0;font-size:15px;line-height:1.72;color:#475569;
+  border:1px solid rgba(37,99,235,.22);background:rgba(37,99,235,.05);}
+.callout.warn{border-color:rgba(249,115,22,.3);background:rgba(249,115,22,.06);}
+.callout.ok{border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.06);}
+.callout .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;
+  padding:2px 9px;border-radius:999px;margin-right:8px;background:rgba(37,99,235,.14);color:#1d4ed8;vertical-align:1px;}
+.callout.warn .tag{background:rgba(249,115,22,.16);color:#c2410c;}
+.callout.ok .tag{background:rgba(16,185,129,.16);color:#047857;}
+
+/* ============ 引用块 ============ */
+blockquote.quote{border-left:3px solid rgba(249,115,22,.6);background:rgba(249,115,22,.05);
+  border-radius:0 12px 12px 0;padding:13px 18px;margin:14px 0;
+  font-size:15.5px;line-height:1.72;color:#475569;}
+blockquote.quote strong{color:#0f172a;}
+
+/* ============ 表格 ============ */
+.table-wrap{overflow-x:auto;border:1px solid rgba(226,232,240,.9);border-radius:13px;background:#fff;
+  margin:14px 0;box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px;min-width:560px;}
+.tbl th{background:linear-gradient(180deg,rgba(37,99,235,.09),rgba(37,99,235,.04));
+  color:#0f172a;font-weight:700;text-align:left;padding:11px 13px;border-bottom:1px solid rgba(226,232,240,.9);}
+.tbl td{padding:11px 13px;border-bottom:1px solid rgba(226,232,240,.8);color:#475569;vertical-align:top;line-height:1.65;}
+.tbl tbody tr:last-child td{border-bottom:none;}
+.tbl tbody tr:hover td{background:rgba(37,99,235,.03);}
+.tbl td strong{color:#0f172a;}
+
+/* ============ 时间线 ============ */
+.timeline{position:relative;padding-left:30px;margin-top:14px;}
+.timeline::before{content:'';position:absolute;left:7px;top:8px;bottom:8px;width:2px;
+  background:linear-gradient(to bottom,#3b82f6,#93c5fd,#dbeafe);}
+.timeline-item{position:relative;margin-bottom:18px;}
+.timeline-item::before{content:'';position:absolute;left:-29px;top:8px;width:12px;height:12px;border-radius:50%;
+  background:linear-gradient(135deg,#2563eb,#3b82f6);border:3px solid #fff;
+  box-shadow:0 2px 8px rgba(37,99,235,.3);z-index:1;}
+.timeline-item .d{font-weight:700;font-size:15px;color:#0f172a;}
+.timeline-item .b{font-size:14.5px;color:#475569;line-height:1.7;margin-top:3px;}
+.timeline-item .b code.inl{font-size:.86em;}
+.timeline-item .n{font-size:12.5px;color:#94a3b8;margin-top:4px;}
+
+/* ============ 阶段卡 / 坑点卡 ============ */
+.stage-card{border:1px solid rgba(226,232,240,.9);border-radius:14px;background:#fff;
+  padding:16px;display:flex;flex-direction:column;gap:8px;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,border-color .28s ease;}
+.stage-card:hover{transform:translateY(-3px);border-color:rgba(37,99,235,.32);
+  box-shadow:0 10px 24px -14px rgba(15,23,42,.28);}
+.stage-no{font-size:26px;font-weight:800;line-height:1;
+  background:linear-gradient(135deg,#2563eb,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.stage-card h4{font-size:16px;font-weight:700;color:#0f172a;line-height:1.4;}
+.stage-card .q{font-size:14px;color:#475569;line-height:1.62;}
+.stage-card .out{font-size:13px;color:#94a3b8;line-height:1.6;border-top:1px dashed rgba(226,232,240,.9);padding-top:8px;}
+
+.pitfall-card{border:1px solid rgba(226,232,240,.9);border-radius:14px;background:#fff;padding:15px 16px;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,border-color .28s ease;}
+.pitfall-card:hover{transform:translateY(-3px);border-color:rgba(249,115,22,.35);
+  box-shadow:0 10px 24px -14px rgba(15,23,42,.28);}
+
+/* ============ Checklist ============ */
+.chk{display:flex;gap:10px;align-items:flex-start;padding:10px 13px;border:1px solid rgba(226,232,240,.9);
+  border-radius:11px;background:#fff;font-size:14.5px;line-height:1.6;color:#475569;cursor:pointer;
+  transition:border-color .2s ease,background .2s ease;}
+.chk:hover{border-color:rgba(37,99,235,.3);background:rgba(37,99,235,.03);}
+.chk input[type="checkbox"]{width:17px;height:17px;margin-top:3px;flex:0 0 auto;accent-color:#2563eb;cursor:pointer;}
+.chk input:checked + span{color:#94a3b8;text-decoration:line-through;text-decoration-color:rgba(148,163,184,.5);}
+
+/* ============ 目录侧栏 ============ */
+.toc-link{display:block;padding:6px 10px;border-radius:8px;font-size:13.5px;color:#475569;line-height:1.4;
+  border-left:2px solid transparent;transition:all .2s ease;}
+.toc-link:hover{background:rgba(37,99,235,.07);color:#1d4ed8;border-left-color:rgba(37,99,235,.6);}
+.toc-link.active{background:rgba(37,99,235,.12);color:#1d4ed8;font-weight:700;border-left-color:#2563eb;}
+
+/* ============ 导航 ============ */
+.nav-link{position:relative;}
+.nav-link::after{content:'';position:absolute;bottom:-2px;left:0;width:0;height:2px;
+  background:linear-gradient(90deg,#2563eb,#f97316);transition:width .3s ease;}
+.nav-link:hover::after{width:100%;}
+
+/* ============ 动效 ============ */
+.fade-in{animation:fadeInUp .6s cubic-bezier(.2,.8,.2,1) forwards;opacity:0;}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1);will-change:opacity,transform;}
+.reveal.in{opacity:1;transform:none;}
+
+/* 阅读进度条 */
+#rp-bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:9999;
+  background:linear-gradient(90deg,#2563eb,#f97316);box-shadow:0 0 10px rgba(37,99,235,.5);transition:width .08s linear;}
+
+/* 返回顶部 */
+#to-top{position:fixed;right:18px;bottom:80px;z-index:40;width:44px;height:44px;border-radius:50%;
+  border:none;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;font-size:20px;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 24px -6px rgba(37,99,235,.45);
+  opacity:0;transform:translateY(14px) scale(.9);pointer-events:none;
+  transition:opacity .3s ease,transform .3s cubic-bezier(.2,.8,.2,1);}
+#to-top.show{opacity:1;transform:none;pointer-events:auto;}
+#to-top:hover{transform:translateY(-2px);}
+@media(min-width:768px){#to-top{bottom:24px;}}
+
+/* 移动端底部导航 */
+.mobile-nav{display:none;}
+@media(max-width:768px){
+  .mobile-nav{display:flex !important;padding-bottom:env(safe-area-inset-bottom);}
+  .desktop-only{display:none !important;}
+  .code-block{font-size:11.5px;border-radius:10px;}
+  .code-block pre{padding:12px;}
+  .doc-section{padding:20px 16px;border-radius:16px;}
+  .timeline{padding-left:24px;}
+  .timeline-item::before{left:-25px;width:10px;height:10px;}
+  .timeline::before{left:5px;}
+}
+
+/* KPI */
+.kpi{cursor:default;}
+.kpi:hover{box-shadow:0 12px 32px -12px rgba(37,99,235,.25);border-color:rgba(37,99,235,.3);transform:translateY(-3px);}
+
+@media(prefers-reduced-motion:reduce){
+  .reveal{opacity:1 !important;transform:none !important;transition:none !important;}
+  .fade-in{animation:none !important;opacity:1 !important;}
+  #rp-bar{transition:none;}
+}
+</style>
+</head>
+<body class="pb-20 md:pb-0">
+
+<!-- 阅读进度条 -->
+<div id="rp-bar"></div>
+
+<!-- 导航栏 -->
+<nav class="fixed top-0 left-0 right-0 z-50 bg-white/85 backdrop-blur-xl border-b border-slate-200/60">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-14 md:h-16">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-gradient-to-br from-blue-600 to-blue-500 flex items-center justify-center">
+          <svg class="w-4 h-4 md:w-5 md:h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l-4 3 4 3m8-6l4 3-4 3M13 5l-2 14"/>
+          </svg>
+        </div>
+        <span class="font-bold text-base md:text-lg text-slate-900">Soul 逆向笔记</span>
+      </div>
+      <div class="hidden md:flex items-center gap-6 desktop-only">
+        <a href="#overview" class="nav-link text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">项目概览</a>
+        <a href="#stage1" class="nav-link text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">侦察与静态</a>
+        <a href="#stage3" class="nav-link text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">Frida 动态</a>
+        <a href="#sign" class="nav-link text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">签名与加密</a>
+        <a href="#proto" class="nav-link text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">协议与数据</a>
+        <a href="#pitfalls" class="nav-link text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">避坑指南</a>
+        <a href="#summary" class="nav-link text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">经验总结</a>
+      </div>
+      <a href="#stage1" class="hidden md:flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 text-white text-sm font-medium hover:shadow-lg hover:shadow-blue-500/25 transition-all desktop-only">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+        开始学习
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero 区域 -->
+<header class="pt-24 pb-12 md:pt-36 md:pb-20 relative overflow-hidden">
+  <div class="absolute inset-0 overflow-hidden pointer-events-none">
+    <div class="absolute top-10 -left-10 w-72 h-72 md:w-96 md:h-96 bg-blue-400/20 rounded-full blur-3xl"></div>
+    <div class="absolute top-32 -right-10 w-64 h-64 md:w-80 md:h-80 bg-orange-400/15 rounded-full blur-3xl"></div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+    <div class="text-center max-w-4xl mx-auto">
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-5 fade-in" style="animation-delay:.1s">
+        <span class="badge bg-blue-100 text-blue-700">
+          <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          完整实战复盘
+        </span>
+        <span class="badge bg-orange-100 text-orange-700">Reverse Engineering</span>
+        <span class="badge bg-emerald-100 text-emerald-700">可迁移方法论</span>
+        <span class="badge bg-slate-100 text-slate-600 font-mono">2026-12-12 → 2026-12-17</span>
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-black text-slate-900 leading-tight mb-5 fade-in" style="animation-delay:.2s">
+        Soul App 6.44.0 逆向全流程
+        <span class="block section-title mt-1">从抓包侦察到自动回复系统</span>
+      </h1>
+
+      <p class="text-sm sm:text-base md:text-lg text-slate-600 leading-relaxed mb-7 max-w-2xl mx-auto px-2 fade-in" style="animation-delay:.3s">
+        一次完整 App 逆向的实战复盘：抓包侦察 → 静态反编译 → Frida 动态分析 → 签名算法破解 → 加密体系还原 → IM 私有协议 → 本地数据面 → 发送链状态机 → 自动化工程化。以「任务目标 → 操作 → 现象 → 推理与结论 → 踩坑 → 方法论」的固定结构展开。
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 px-4 fade-in" style="animation-delay:.4s">
+        <a href="#stage1" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-semibold hover:shadow-xl hover:shadow-blue-500/25 transition-all flex items-center justify-center gap-2 text-sm sm:text-base">
+          开始学习
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+          </svg>
+        </a>
+        <a href="#pitfalls" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-white text-slate-700 font-semibold border border-slate-200 hover:border-orange-300 hover:bg-orange-50 transition-all flex items-center justify-center gap-2 text-sm sm:text-base">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          踩坑速查表
+        </a>
+      </div>
+    </div>
+
+    <!-- 技术栈标签 -->
+    <div class="mt-10 flex flex-wrap items-center justify-center gap-2 fade-in" style="animation-delay:.5s">
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-card"><div class="w-5 h-5 rounded bg-gradient-to-br from-sky-500 to-cyan-500 flex items-center justify-center text-[10px] font-bold text-white">C</div><span class="text-xs sm:text-sm font-medium">Charles</span></div>
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-card"><div class="w-5 h-5 rounded bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center text-[10px] font-bold text-white">J</div><span class="text-xs sm:text-sm font-medium">jadx</span></div>
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-card"><div class="w-5 h-5 rounded bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center text-[10px] font-bold text-white">F</div><span class="text-xs sm:text-sm font-medium">Frida 16.2.1</span></div>
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-card"><div class="w-5 h-5 rounded bg-gradient-to-br from-yellow-400 to-yellow-500 flex items-center justify-center text-[10px] font-bold text-white">P</div><span class="text-xs sm:text-sm font-medium">Python</span></div>
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-card"><div class="w-5 h-5 rounded bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-[10px] font-bold text-white">OB</div><span class="text-xs sm:text-sm font-medium">ObjectBox</span></div>
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-card"><div class="w-5 h-5 rounded bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-[10px] font-bold text-white">PB</div><span class="text-xs sm:text-sm font-medium">protobuf</span></div>
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-card"><div class="w-5 h-5 rounded bg-gradient-to-br from-slate-500 to-slate-700 flex items-center justify-center text-[10px] font-bold text-white">MD5</div><span class="text-xs sm:text-sm font-medium">MD5 变体签名</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- KPI 统计 -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-2 mb-4">
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div class="kpi glass-card hoverable rounded-2xl px-4 py-4 text-center fade-in" style="animation-delay:.55s"><div class="text-2xl md:text-3xl font-black text-blue-600">9</div><div class="mt-1.5 text-xs md:text-sm text-slate-500">个逆向阶段</div></div>
+    <div class="kpi glass-card hoverable rounded-2xl px-4 py-4 text-center fade-in" style="animation-delay:.6s"><div class="text-2xl md:text-3xl font-black text-blue-600">101,142</div><div class="mt-1.5 text-xs md:text-sm text-slate-500">个 Java 文件</div></div>
+    <div class="kpi glass-card hoverable rounded-2xl px-4 py-4 text-center fade-in" style="animation-delay:.65s"><div class="text-2xl md:text-3xl font-black text-orange-500">72/72</div><div class="mt-1.5 text-xs md:text-sm text-slate-500">签名逐字节一致</div></div>
+    <div class="kpi glass-card hoverable rounded-2xl px-4 py-4 text-center fade-in" style="animation-delay:.7s"><div class="text-2xl md:text-3xl font-black text-orange-500">10/10</div><div class="mt-1.5 text-xs md:text-sm text-slate-500">真机 IM 签名复现</div></div>
+    <div class="kpi glass-card hoverable rounded-2xl px-4 py-4 text-center fade-in" style="animation-delay:.75s"><div class="text-2xl md:text-3xl font-black text-emerald-600">18 B</div><div class="mt-1.5 text-xs md:text-sm text-slate-500">cs 签名长度（36 hex）</div></div>
+    <div class="kpi glass-card hoverable rounded-2xl px-4 py-4 text-center fade-in" style="animation-delay:.8s"><div class="text-2xl md:text-3xl font-black text-emerald-600">167 MB</div><div class="mt-1.5 text-xs md:text-sm text-slate-500">APK 体积</div></div>
+  </div>
+</div>
+
+<!-- 主体 -->
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24 pt-8">
+  <div class="grid lg:grid-cols-[230px_minmax(0,1fr)] gap-8">
+
+    <!-- 目录侧栏 -->
+    <aside class="hidden lg:block">
+      <nav class="sticky top-20 glass-card rounded-2xl p-4 max-h-[76vh] overflow-y-auto">
+        <div class="text-[11px] font-bold tracking-widest text-slate-400 mb-3 font-mono">CONTENTS</div>
+        <a class="toc-link" href="#overview">0　先复述需求</a>
+        <a class="toc-link" href="#sec-map">1　全景图与时间线</a>
+        <a class="toc-link" href="#stage1">2　阶段一：抓包侦察</a>
+        <a class="toc-link" href="#stage2">3　阶段二：静态反编译</a>
+        <a class="toc-link" href="#stage3">4　阶段三：Frida 动态分析</a>
+        <a class="toc-link" href="#sign">5　阶段四：签名算法破解</a>
+        <a class="toc-link" href="#encrypt">6　阶段五：加密体系与用户 ID</a>
+        <a class="toc-link" href="#proto">7　阶段六：IM 私有协议还原</a>
+        <a class="toc-link" href="#localdb">8　阶段七：本地数据面</a>
+        <a class="toc-link" href="#send">9　阶段八：发送链与状态机</a>
+        <a class="toc-link" href="#auto">10　阶段九：自动化工程化</a>
+        <a class="toc-link" href="#pitfalls">11　踩坑速查表</a>
+        <a class="toc-link" href="#summary">12　十条可迁移经验</a>
+        <a class="toc-link" href="#checklist">13　复现 Checklist</a>
+        <a class="toc-link" href="#files">14　关键文件与证据索引</a>
+        <a class="toc-link" href="#legal">15　边界与合规</a>
+      </nav>
+    </aside>
+
+    <!-- 内容 -->
+    <div class="min-w-0 space-y-6">
+
+      <!-- ===== 0 需求复述 ===== -->
+      <section id="overview" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">0</span>
+          先复述需求：这不是一份流水账
+        </h2>
+        <p class="body-text">这次要做的不是"我做了哪些操作"的日志，而是一份<strong>可迁移的逆向学习文档</strong>。以 Soul 6.44.0 为主线，按真实逆向流程逐阶段拆解：</p>
+        <ol class="decimal">
+          <li><strong>每一步的目标是什么</strong>——为什么在这个节点要抓包 / 反编译 / 上 Frida？</li>
+          <li><strong>用了什么工具与命令</strong>——能照着复现；</li>
+          <li><strong>看到了什么现象、怎么推理</strong>——从证据到结论的思维过程；</li>
+          <li><strong>踩了哪些坑、推翻过哪些结论</strong>——错误路径往往比正确路径更有学习价值；</li>
+          <li><strong>抽象出可复用的方法论</strong>——换一个 App、换一个接口，这套打法还能不能用。</li>
+        </ol>
+        <p class="body-text">因此全文按「<strong>任务目标 → 操作 → 现象 → 推理与结论 → 踩坑 → 可复用方法论</strong>」的固定结构展开，并保留关键证据（样本、代码、字段、验证结果）。阅读建议：</p>
+        <ul class="dot-list">
+          <li>第一遍通读，建立"逆向全景图"；</li>
+          <li>第二遍重点看每节末尾的<strong>方法论</strong>与第 12 节的<strong>十条经验</strong>；</li>
+          <li>实际做项目时，直接查第 11 节<strong>踩坑速查表</strong>和第 13 节<strong>复现 checklist</strong>。</li>
+        </ul>
+      </section>
+
+      <!-- ===== 1 全景图 ===== -->
+      <section id="sec-map" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">1</span>
+          全景图与时间线
+        </h2>
+
+        <h3 class="sub-title">1.1 系统与观测面</h3>
+        <div class="code-block"><pre><code class="language-plaintext">┌──────────────────────────── 观测层 ────────────────────────────┐
+│  Charles(.chls)   tcpdump/Wireshark   adb logcat   Frida hook  │
+└────────────────────────────────────────────────────────────────┘
+                              │ 观察/验证
+┌──────────────────────── Soul App 6.44.0 ────────────────────────┐
+│  UI  →  ChatManager（发送入口 B0 / 待ACK map / 重试 / ACK 回调） │
+│        ├─→ 本地 ObjectBox：objectbox/2701845db/data.mdb         │
+│        └─→ IM 私有 TCP：im.soulapp.cn:8393（protobuf + DES）     │
+│  HTTP 接口：广场推荐 / resumeMessage / aigc/rec/reply / HTTPDNS │
+└────────────────────────────────────────────────────────────────┘
+                              │ 自动化
+┌──────────────────────── 自动回复系统 ────────────────────────────┐
+│ soul_monitor(拉库解析) → soul_auto_reply(LLM+间隔) → frida_sender │
+│   → frida_rpc_send.js → ChatManager.B0(ImMessage)               │
+└────────────────────────────────────────────────────────────────┘</code></pre></div>
+
+        <p class="body-text mt-3">一句话概括这次逆向的三个核心认知：</p>
+        <blockquote class="quote">
+          <strong>HTTP 里拿不到的，最终都落在三件事上：本地缓存（ObjectBox）、私有 TCP 长连接（8393 + protobuf）、native 签名（MD5 变体）。而"能发出去"和"发得和真人一样"之间，还差一个完整的发送链状态机。</strong>
+        </blockquote>
+
+        <h3 class="sub-title">1.2 真实推进时间线</h3>
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="d">12-12 凌晨</div>
+            <div class="b">解析 <code class="inl">Soul.chls</code>；广场/消息接口分析；发现 winterfell 与 HTTPDNS；三次抓包复核锁定 <code class="inl">im.soulapp.cn:8393</code></div>
+            <div class="n">备注：仅靠 Charles 无法看到 8393 内容</div>
+          </div>
+          <div class="timeline-item">
+            <div class="d">12-12 凌晨 → 上午</div>
+            <div class="b">jadx 反编译 167MB APK，101,142 个 Java 文件；定位签名工具、加密工具、<code class="inl">IUserApi</code>、IM SDK</div>
+            <div class="n">备注：第一次拿到静态地图</div>
+          </div>
+          <div class="timeline-item">
+            <div class="d">12-13 凌晨</div>
+            <div class="b">Frida 16.2.1 + x86_64 server 跑通；hook 签名成功；发现 DES key 硬编码；转读 ObjectBox 拿全量会话</div>
+            <div class="n">备注：从 HTTP 转向本地库</div>
+          </div>
+          <div class="timeline-item">
+            <div class="d">12-13 白天</div>
+            <div class="b">修复消息方向颠倒；开发发送功能：手动发消息 hook 出 <code class="inl">A0→G→p0→f→Z</code>；逆向 IM protobuf 协议；破解双层 base64 加密</div>
+            <div class="n">备注：多次与 libIncite 反调试搏斗</div>
+          </div>
+          <div class="timeline-item">
+            <div class="d">12-14</div>
+            <div class="b">IDA 缺失 license；改 ida-mcp 分析 <code class="inl">libsoulpower.so</code> 发现加固壳；黑盒签名反推 ts 公式；查公开资料拿到完整算法并本地 72/72 验证；端到端构造完整 IM 包；自动回复系统落地</div>
+            <div class="n">备注：关键转折日</div>
+          </div>
+          <div class="timeline-item">
+            <div class="d">12-15</div>
+            <div class="b">修复"聊天页看不到自动回复"（落库缺失）；随机间隔、分用户日志、目录归档；深夜定位"气泡一直转圈"根因并切换到真实入口 <code class="inl">B0</code></div>
+            <div class="n">备注：版本对齐是关键</div>
+          </div>
+          <div class="timeline-item">
+            <div class="d">12-16 ~ 12-17</div>
+            <div class="b">使用说明同步、启动方式整理；排查"只回复粘人精"；修复无 msgId 幽灵副本导致的重复回复</div>
+            <div class="n">备注：工程收尾与学习总结</div>
+          </div>
+        </div>
+
+        <h3 class="sub-title">1.3 九个阶段速览</h3>
+        <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3 mt-3">
+          <a href="#stage1" class="stage-card block"><div class="stage-no">①</div><h4>抓包与流量侦察</h4><div class="q">数据走 HTTP 还是私有连接？接口在传什么？</div><div class="out"><code class="inl">soul_midlayer</code> 广场/消息客户端、HTTPDNS 链路结论</div></a>
+          <a href="#stage2" class="stage-card block"><div class="stage-no">②</div><h4>静态反编译</h4><div class="q">代码里怎么签名、怎么加密、发送入口在哪？</div><div class="out">签名/加密位置、IM SDK 结构、<code class="inl">soul_decompiled_644/</code></div></a>
+          <a href="#stage3" class="stage-card block"><div class="stage-no">③</div><h4>Frida 动态分析</h4><div class="q">真实运行时的参数、调用序列是什么？</div><div class="out">真实签名样本、手动发送调用序列、反调试边界</div></a>
+          <a href="#sign" class="stage-card block"><div class="stage-no">④</div><h4>签名算法破解</h4><div class="q"><code class="inl">cs</code> 怎么算出来？能否离线生成？</div><div class="out"><code class="inl">soul_cs_offline.py</code>，72/72 + IM 10/10 验证</div></a>
+          <a href="#encrypt" class="stage-card block"><div class="stage-no">⑤</div><h4>加密体系还原</h4><div class="q">用户 ID / 消息体怎么加密？密钥从哪来？</div><div class="out"><code class="inl">soul_encrypt.py</code>，硬编码 DES key <code class="inl">123!@#za</code></div></a>
+          <a href="#proto" class="stage-card block"><div class="stage-no">⑥</div><h4>IM 私有协议</h4><div class="q">包怎么封？protobuf 字段是什么？</div><div class="out"><code class="inl">soul_proto.py</code>、协议规格文档、端到端构造</div></a>
+          <a href="#localdb" class="stage-card block"><div class="stage-no">⑦</div><h4>本地数据面</h4><div class="q">会话和消息从哪读？</div><div class="out"><code class="inl">soul_monitor.py</code>、ObjectBox 解析与去重/防重复</div></a>
+          <a href="#send" class="stage-card block"><div class="stage-no">⑧</div><h4>发送链与状态机</h4><div class="q">怎么发送才和手动一致？为何转圈？</div><div class="out"><code class="inl">frida_rpc_send.js</code>（<code class="inl">B0</code>）、<code class="inl">frida_sender.py</code> 自愈</div></a>
+          <a href="#auto" class="stage-card block"><div class="stage-no">⑨</div><h4>自动化工程化</h4><div class="q">如何稳定地"监测→生成→发送→记录"？</div><div class="out"><code class="inl">soul_auto_reply.py</code>、基线/幂等/日志/降级机制</div></a>
+        </div>
+      </section>
+
+      <!-- ===== 阶段一：抓包 ===== -->
+      <section id="stage1" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">2</span>
+          阶段一：抓包与流量侦察 —— 先弄清"数据在哪一层"
+        </h2>
+
+        <h3 class="sub-title">2.1 目标</h3>
+        <p class="body-text">回答三个问题：</p>
+        <ol class="decimal">
+          <li>Soul 的客户端和服务器之间有哪些通道？</li>
+          <li>发消息、收消息、拉会话分别走哪个通道？</li>
+          <li>每个 HTTP 接口的签名绑定哪些输入（这决定了能否改参数重放 / 翻页）？</li>
+        </ol>
+
+        <h3 class="sub-title">2.2 工具与 <code class="inl">.chls</code> 解析</h3>
+        <ul class="dot-list">
+          <li>抓包：Charles + 模拟器已装证书 / JustTrustMe；必要时 <code class="inl">tcpdump</code> + Wireshark。</li>
+          <li><code class="inl">.chls</code> 是 <strong>Java 序列化格式</strong>（不是明文 JSON）。用 <code class="inl">javaobj-py3</code> 反序列化：
+            <ul>
+              <li>结构大致是 <code class="inl">Host → Path → Transaction</code>；</li>
+              <li><code class="inl">requestBody</code> / <code class="inl">responseBody</code> 里的 <code class="inl">_data</code> 常是 int 元组，需要转成 <code class="inl">bytes</code>；</li>
+              <li>gzip 响应要先解压；HTTP/2 的伪头（<code class="inl">:path</code> 等）要单独取。</li>
+            </ul>
+          </li>
+          <li>解析思路：递归还原每个 Transaction 的完整 URL、方法、请求/响应头与 body，再对原始字节做 grep（找域名、<code class="inl">CONNECT</code>、协议关键字）。</li>
+        </ul>
+
+        <h3 class="sub-title">2.3 第一层认知：抓到的 HTTP 流量里有什么</h3>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>接口</th><th>作用</th><th>关键现象</th><th>结论</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code class="inl">POST post.soulapp.cn/v6/post/recommended</code></td>
+                <td>广场推荐流</td>
+                <td>保留已有的 <code class="inl">tk/cs/at</code>，只改 body 里的 <code class="inl">topPostId</code> 翻页，仍返回 200，两页帖子零重叠</td>
+                <td>该接口 <code class="inl">cs</code> <strong>不绑定 body</strong>，可翻页；只校验 URL+headers</td>
+              </tr>
+              <tr>
+                <td><code class="inl">GET api-chat.soulapp.cn/chat/synchronize/resumeMessage</code></td>
+                <td>拉单会话离线/续传消息</td>
+                <td>改任意 query 或删任一 header 都返回 <code class="inl">code=9000006</code></td>
+                <td><code class="inl">cs</code> 绑定<strong>完整 URL(query) + 全部 header</strong>，只能原样重放</td>
+              </tr>
+              <tr>
+                <td><code class="inl">POST /batch/online/userIdsToSessionId</code></td>
+                <td>加密 ID 转 session</td>
+                <td>改 body 里的加密 ID → <code class="inl">9000006</code></td>
+                <td>绑定 body，且响应不返回 sessionId，不是批量换 ID 工具</td>
+              </tr>
+              <tr>
+                <td><code class="inl">POST api-chat.soulapp.cn/chat/aigc/rec/reply</code></td>
+                <td>AI 回复推荐（类似"帮你想回复"）</td>
+                <td>请求体 <code class="inl">chatMsgList</code> 里有最近 7 条聊天记录</td>
+                <td><strong>这是客户端上传的上下文，不是接口返回的数据</strong>；响应只有 <code class="inl">code:10001</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn"><span class="tag">关键教训 1</span><strong>先分清"请求体里的字段"和"响应返回的字段"。</strong><br>看到 <code class="inl">chatMsgList</code> 在请求体里，就误以为找到了"查询聊天记录接口"，是典型的方向性误判。真实用途是 App 打开会话时把最近 7 条上传给服务端做推荐。</div>
+        <div class="callout warn"><span class="tag">关键教训 2</span><strong>接口能重放 ≠ 能改参数。</strong><br>签名绑定范围决定了攻击面：不绑 body 的接口可以翻页 / 改参数；绑定 URL+header 的接口改一个字符就失败。后面阶段四的签名算法彻底解释了这个现象。</div>
+        <div class="callout"><span class="tag">工程坑</span><strong>URL 编码二次编码。</strong><br>配置里的 query 值 <code class="inl">bi</code> 本身已经是 <code class="inl">%5B...</code> 形式，如果再用 <code class="inl">urlencode</code>，会把 <code class="inl">%</code> 编成 <code class="inl">%25</code> → <code class="inl">%255B</code>，服务端直接 500（<code class="inl">internal error</code>）。后续客户端改为"原样拼接 query"。</div>
+
+        <h3 class="sub-title">2.4 第二层认知：HTTP 之外的长连接</h3>
+        <p class="body-text">抓包时发现没有独立的"发送消息"HTTP 接口。继续追：</p>
+        <ol class="decimal">
+          <li><code class="inl">winterfell.soulapp.cn:443</code> 的 CONNECT 总是失败（<code class="inl">UnknownHostException</code>/503）——不是普通 DNS 能解析的域名；</li>
+          <li>裸 IP <code class="inl">47.110.187.87:443</code> 有一次 CONNECT 成功，但解密后发现它其实是 <strong>HTTPDNS 调度接口</strong>：<code class="inl">GET /winterfell/getIpByDomain?...&amp;domains=im.soulapp.cn</code>；</li>
+          <li>响应 JSON 给出 <code class="inl">im.soulapp.cn → [{"ip":"116.62.247.96","port":"8393"}]</code>（之后又变成 <code class="inl">116.62.97.84:8393</code>，<strong>动态 IP + 负载均衡</strong>）；</li>
+          <li>即使 Charles 开启全量 SSL Proxying，也抓不到 8393 的连接：<strong>IM 长连接是客户端直连 socket，绕过 HTTP 代理</strong>，而且长连接建立后会被复用。</li>
+        </ol>
+        <div class="callout ok"><span class="tag">结论</span><strong>HTTP 层只有广场、会话同步、AI 推荐等辅助接口；真正的消息收发在 <code class="inl">im.soulapp.cn:8393</code> 的私有 TCP 长连接上。</strong>要观测它必须换平面：VPN 抓包（Postern 等）或 <code class="inl">tcpdump</code> + Wireshark，并在抓包前杀 App 强制重新握手（否则长连接复用，看不到握手包）；按 <code class="inl">port 8393</code> 过滤而不是按 IP（HTTPDNS 会变）。</div>
+
+        <h3 class="sub-title">2.5 方法论：流量侦察五问</h3>
+        <ol class="decimal">
+          <li><strong>有没有直接完成目标的 HTTP 接口？</strong>没有的话，数据在哪一层（长连接 / 本地缓存 / WebSocket）？</li>
+          <li><strong>域名是否被 HTTPDNS 接管？</strong>代理里域名 CONNECT 失败、裸 IP 出现，优先怀疑 HTTPDNS。</li>
+          <li><strong>连接是新建还是复用？</strong>长连接场景先杀进程 / 断网重连再抓。</li>
+          <li><strong>接口数据是返回的还是上传的？</strong>看响应体，不要看请求体下结论。</li>
+          <li><strong>签名绑定哪些输入？</strong>用控制变量法：只改 body / 只改 query / 只删 header，看错误码。</li>
+        </ol>
+
+        <h3 class="sub-title">2.6 阶段产物</h3>
+        <p class="body-text"><code class="inl">soul_midlayer/</code>：<code class="inl">soul_square.py</code>（令牌桶限流 + 自动 gzip + 翻页去重 + JSONL）、<code class="inl">soul_message.py</code>（严格只读的 <code class="inl">resumeMessage</code> 查询）、配置与样例。默认低频（6 次/分钟）、支持 <code class="inl">--dry-run</code>，先离线验证解析逻辑再真发请求。</p>
+      </section>
+
+      <!-- ===== 阶段二：静态反编译 ===== -->
+      <section id="stage2" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">3</span>
+          阶段二：静态反编译 —— 给黑盒画一张地图
+        </h2>
+
+        <h3 class="sub-title">3.1 目标与前置</h3>
+        <p class="body-text">抓包只能看到"外面"，需要从 APK 里找到：签名、加密、接口定义、IM 数据结构、数据库实体。</p>
+        <p class="body-text mt-3 font-bold text-slate-900">版本对齐（血泪教训）：</p>
+        <ul class="dot-list">
+          <li>模拟器里实际装的是 <strong>Soul 6.44.0</strong>（从 <code class="inl">pm path</code> 拿到 <code class="inl">/data/app/.../base.apk</code>，167MB）；</li>
+          <li>工作区里早先的 <code class="inl">soul_decompiled/</code> 是另一个版本，类名、字段、方法逻辑都对不上（后面吃过大亏）；</li>
+          <li>正确做法：先从设备拉取当前 <code class="inl">base.apk</code>（root <code class="inl">su -c cp</code> 出来再 <code class="inl">adb pull</code>），再反编译到独立目录。</li>
+        </ul>
+
+        <h3 class="sub-title">3.2 jadx 使用要点</h3>
+        <div class="code-block"><pre><code class="language-bash">jadx -d soul_decompiled_644 -j 4 --no-res -q soul644.apk
+# 只反编译指定类，节省大量时间：
+jadx --single-class cn.soulapp.imlib.ChatManager -r -d soul_decompiled_644 soul644.apk</code></pre></div>
+        <ul class="dot-list">
+          <li>全量约 4 分半，产出约 10 万个 Java 文件；</li>
+          <li><code class="inl">--single-class</code> 是排查单点问题的利器（尤其在验证"当前版本某个方法到底叫什么"时）；</li>
+          <li>混淆后的代码仍有可利用的锚点：Retrofit 注解、JNI <code class="inl">native</code> 声明、Parcelable、数据库实体注解、字符串常量。</li>
+        </ul>
+
+        <h3 class="sub-title">3.3 读 APK 的推荐顺序</h3>
+        <div class="code-block"><pre><code class="language-plaintext">AndroidManifest / 包结构
+   → 网络层（Retrofit 接口、Interceptor、签名工具类）
+   → 加密工具（EncryptUtils / DES / Key）
+   → 核心业务 SDK（如 cn.soulapp.imlib）
+   → 数据实体与 DAO（数据库表/字段）
+   → native 库（.so，最后处理）</code></pre></div>
+        <p class="body-text">按这个顺序，能最快回答"请求怎么签、body 怎么加、数据从哪来"。</p>
+
+        <h3 class="sub-title">3.4 本次的关键静态发现</h3>
+        <ol class="decimal">
+          <li><strong>签名入口</strong>：<code class="inl">cn/soulapp/android/net/utils/k.java</code>（SignUtils 混淆名）<br><code class="inl">cs = SoulPowerful.l(ctx, 秒级时间戳, url, headers)</code>；headers 取 <code class="inl">tk/di/sdi/aid/av/at/User-Agent</code> 按 key 排序只拼 value；URL 是 <code class="inl">path + "?" + 排序后的 k=v</code>。最后一步在 native（<code class="inl">libsoulpower.so</code>）。</li>
+          <li><strong>加密体系</strong>：<code class="inl">EncryptionInterceptor.kt</code> 对 body 做 DES；<code class="inl">UserIdDESUtils</code> 加密用户 ID；密钥来自 <code class="inl">ImEncryptUtils.getUserIdKey(ctx)</code>（native）。</li>
+          <li><strong>会话同步 HTTP 接口</strong>：<code class="inl">IUserApi</code> 里存在 <code class="inl">chat/synchronize/userList</code>、<code class="inl">resumeSession</code>、<code class="inl">rebuildSession</code>、<code class="inl">resumeMessage</code> —— 看起来像"一次拉全部会话"的宝藏，但后续动态验证发现它们是<strong>死代码 / 服务端不认</strong>。</li>
+          <li><strong>IM SDK 结构</strong>：<code class="inl">ChatManager</code> 管发送、ACK、重试；<code class="inl">ChatDbManager</code> 管 ObjectBox；消息模型 <code class="inl">ImMessage / ChatMessage / TextMsg</code>；<code class="inl">w60/a</code> 定义包头；<code class="inl">f70.a</code>、<code class="inl">a70.*</code> 负责组包。</li>
+        </ol>
+
+        <h3 class="sub-title">3.5 踩坑与认知</h3>
+        <ul class="dot-list">
+          <li><strong>反编译 ≠ 运行时</strong>：JADX 里的方法名与运行时 DEX 可能不同（例如反编译看到 <code class="inl">u1</code>，运行时反射是 <code class="inl">u0</code>）；混淆映射按版本 / 构建会漂移。<strong>凡是关键方法，都用运行时反射再确认一次签名。</strong></li>
+          <li><strong>PatchProxy 干扰</strong>：代码里大量 <code class="inl">PatchProxy.proxy(...)</code> 是插件化 / 热修复框架插桩，阅读时直接跳过 <code class="inl">if (proxy.isSupported)</code> 分支看正常逻辑即可。</li>
+          <li><strong>死代码陷阱</strong>：反编译存在某接口，不代表线上服务端支持。静态只能提出假设，动态才能证实 / 证伪。</li>
+          <li><strong>加固 so</strong>：<code class="inl">libsoulpower.so</code> 的 ELF program header 被塞入大量垃圾（<code class="inl">e_phnum=2573</code>，正常个位数），2261 个函数全被 strip、导入表为 0、JNI 动态注册——静态 IDA 看不到有效逻辑，这也是后面走"黑盒 + 动态调用 + 公开资料"的原因。</li>
+        </ul>
+
+        <h3 class="sub-title">3.6 方法论</h3>
+        <ol class="decimal">
+          <li>拿到 APK 先找<strong>网络拦截器 / 签名工具类</strong>，这是整个加密体系的入口；</li>
+          <li>用字符串与 URL 反查类（<code class="inl">grep -rn "synchronize/userList"</code>）；</li>
+          <li>看到类名不像业务（单字母）时，从调用点反推它是谁；</li>
+          <li>静态结论要列成"待验证假设"，交给 Frida 验证。</li>
+        </ol>
+      </section>
+
+      <!-- ===== 阶段三：Frida ===== -->
+      <section id="stage3" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">4</span>
+          阶段三：Frida 动态分析 —— 把黑盒变成灰盒
+        </h2>
+
+        <h3 class="sub-title">4.1 环境对齐（三件套 + root）</h3>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>项</th><th>本次配置</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>PC frida</td><td><code class="inl">16.2.1</code></td><td>Python 3.15 环境</td></tr>
+              <tr><td>设备 frida-server</td><td><code class="inl">rusda-server-16.2.1-android-x86_64</code></td><td>位于 <code class="inl">/data/local/tmp/</code>，<strong>必须与设备 ABI 一致</strong></td></tr>
+              <tr><td>设备架构</td><td>x86_64 Android 模拟器（雷电）</td><td>API 与 Magisk root 可用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="body-text">真实踩过的启动错误：</p>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>报错</th><th>原因</th><th>解决</th></tr></thead>
+            <tbody>
+              <tr><td><code class="inl">ptrace getregs: Device or resource busy</code></td><td>在 x86_64 模拟器上跑了 arm64 server</td><td>换 x86_64 server</td></tr>
+              <tr><td><code class="inl">unable to handle 64-bit processes</code></td><td>用了 32 位 server</td><td>换 64 位 server</td></tr>
+              <tr><td><code class="inl">PermissionDeniedError: unable to access process with pid xxx</code></td><td>server 以 shell 权限启动，attach 不到 <code class="inl">u0_a55</code> 的 App</td><td><code class="inl">su -c "server -D &amp;"</code> 以 root 启动（需 Magisk）</td></tr>
+              <tr><td>attach 超时</td><td>进程名被 Linux 截断为 15 字符</td><td><code class="inl">adb shell pidof cn.soulapp.android</code> 拿 PID，再 <code class="inl">device.attach(pid)</code></td></tr>
+              <tr><td><code class="inl">script has been destroyed</code> / <code class="inl">need Gadget</code></td><td>server 被杀后 App 内残留僵死 agent</td><td>先 <code class="inl">am force-stop</code> App，重启 server 后再 attach</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-title">4.2 spawn vs attach 与反调试背景</h3>
+        <p class="body-text">模拟器带 <code class="inl">libIncite.so</code> 反调试：现象是进程崩溃在 <code class="inl">TaskManager Thr</code>，<code class="inl">SIGSEGV code=1 fault addr 0xdead9001</code>（<code class="inl">0xdead9001</code> 是典型哨兵值），backtrace 常见 <code class="inl">libhoudini.so</code>。实测规律：</p>
+        <ul class="dot-list">
+          <li><strong>主动调用 native 方法</strong>（从 Frida RPC 调 <code class="inl">SoulPowerful.h</code>、<code class="inl">Process.enumerateModules()</code>、<code class="inl">dlopen</code>、枚举导出、<code class="inl">.implementation=</code> 替换实现）→ 高概率 / 大概率触发崩溃；</li>
+          <li><strong>只读反射</strong>（枚举 Java 类方法、读字段、调用普通 Java 方法）→ 安全；</li>
+          <li><strong>被动 hook</strong>（<code class="inl">Java.use(...).h.implementation</code> 里只读参数、调用原方法）→ 稳定（实测连续捕获 92 条签名，进程存活）；</li>
+          <li>崩溃具有<strong>概率性 / 时序性</strong>：同一次操作可能成功一次，第二次就崩，不能依赖"多试几次"。</li>
+        </ul>
+
+        <h3 class="sub-title">4.3 关键 hook 与收获</h3>
+        <ol class="decimal">
+          <li><strong>hook 签名函数</strong> <code class="inl">SoulPowerful.h(ctx, ts, url, headers)</code><br>拿到真实 <code class="inl">(ts, url, headers, cs)</code> 四元组，直接验证了反编译里的拼串规则（headers 排序、URL 排序），并说明签名输出含 18 字节固定结构。</li>
+          <li><strong>hook Java Cipher</strong><br>只看到埋点行为采集用的 DES/MD5/AES 调用，签名本体走的是 native 层的静态 OpenSSL，Java hook 抓不到——这说明<strong>签名算法在 native</strong>，需要用输入输出样本来逆。</li>
+          <li><strong>hook 手动发送操作</strong><br>先让用户在 App 里手动发一条消息，同时 hook <code class="inl">ChatManager</code> 里所有含 <code class="inl">ImMessage</code> 参数的方法，捕获到真实调用序列：
+            <div class="code-block"><pre><code class="language-plaintext">A0(ImMessage, false) → G(ImMessage) → p0(true, ImMessage, "")
+  → f(ImMessage, true, "") → Z(ImMessage, true, "")</code></pre></div>
+            构造链 7 步（<code class="inl">ChatMessage.create → TextMsg.$new → setMsgType(1) → setMsgContent → ImMessage.createChatSendMsg → ChatManager.Q()</code>）验证可行。</li>
+        </ol>
+
+        <h3 class="sub-title">4.4 Frida RPC 服务化</h3>
+        <p class="body-text">把脚本能力暴露成本地 HTTP 服务（<code class="inl">soul_sign_server.py</code>，端口 8899）：</p>
+        <ul class="dot-list">
+          <li><code class="inl">rpc.exports</code> 暴露 <code class="inl">sign</code> / <code class="inl">key</code> 等方法；</li>
+          <li>坑：frida-tools 12.x 会把 export 名转小写（<code class="inl">getUserIdKey</code> 要写成 <code class="inl">getuseridkey</code> 才能被 Python 调到）；</li>
+          <li>主动调用签名当时可行，但后面发现对 native 的主动调用风险高，最终发送方案改成<strong>调用 App 自己的 Java 发送链</strong>（见阶段八），不再需要 RPC 签名。</li>
+        </ul>
+
+        <h3 class="sub-title">4.5 方法论</h3>
+        <ol class="decimal">
+          <li><strong>先确定要回答的问题，再选 hook 点</strong>：本例是"参数是怎么拼的""用户点发送时调了哪些方法"。</li>
+          <li><strong>hook 输入 / 输出边界</strong>：签名函数的入参和返回值、网络层写入 socket 前后的字节，是最有价值的信息。</li>
+          <li><strong>用真实用户操作做 ground truth</strong>：手动操作 → hook 调用序列，比自己猜入口靠谱得多。</li>
+          <li><strong>动静结合</strong>：静态提出假设（<code class="inl">u1</code> 是入口），动态验证（运行时叫 <code class="inl">u0</code>、真正完整入口是 <code class="inl">B0</code>）。</li>
+          <li><strong>记录反调试边界</strong>：哪些操作安全、哪些会崩，写进工程约束；避免让自动化流程踩雷。</li>
+        </ol>
+      </section>
+
+      <!-- ===== 阶段四：签名 ===== -->
+      <section id="sign" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">5</span>
+          阶段四：签名算法破解 —— 从黑盒实验到公式还原
+        </h2>
+
+        <h3 class="sub-title">5.1 问题与样本</h3>
+        <p class="body-text">服务器要求每个请求带 <code class="inl">cs</code>（36 位 hex = 18 字节）。它来自 native <code class="inl">SoulPowerful.h(ctx, ts_sec, url, headers)</code>。策略是：</p>
+        <ol class="decimal">
+          <li>用 Frida 被动 hook 抓真实 <code class="inl">(ts, url, headers, cs)</code> 样本；</li>
+          <li>设计黑盒实验，逐字节分析输入对输出的影响；</li>
+          <li>时间盒到了之后换路（公开资料 / 内存 dump / 保持动态调用）。</li>
+        </ol>
+
+        <h3 class="sub-title">5.2 黑盒实验设计</h3>
+        <ul class="dot-list">
+          <li><strong>固定全部输入重复调用</strong>：同秒同输入 → 输出完全一致（最初以为"有随机数"，其实是毫秒时间戳在变、以及跨秒导致 <code class="inl">ts</code> 变了）。</li>
+          <li><strong>单变量扰动</strong>：只改 URL 的 1 bit → 输出 16~19 bit 变化（雪崩，像哈希）；只改 <code class="inl">ts</code> → 只影响固定位置的 4 个字节；只改 headers → 影响交错排列的 4 个字节。</li>
+          <li><strong>字节位置结构假设</strong>（18 字节）：
+            <div class="code-block"><pre><code class="language-plaintext">b0=0x02, b1=counter
+b2,b4,b6,b8  ← 与 headers 相关
+b3,b5,b7,b9  ← 与 ts 相关（交错排列）
+b10,b11      ← salt
+b12..b15     ← 与 url 相关
+b16=0x77, b17=tail</code></pre></div>
+          </li>
+          <li><strong>ts 黑盒推导</strong>：发现 ts 的 8 个 nibble 被打乱重排，得到公式并在 10/10 样本上验证通过。</li>
+        </ul>
+        <div class="callout warn"><span class="tag">黑盒的极限</span>headers 段与 URL 段像强哈希 / 自定义混淆，穷举 MD5/SHA/CRC/Adler/FNV/加盐 XOR 等组合全部失败；同时 <code class="inl">libsoulpower.so</code> 被加固，IDA 静态无法加载；用 ida-mcp 尝试分析只得到异常 ELF 结构。→ 说明黑盒不是唯一道路。</div>
+
+        <h3 class="sub-title">5.3 转折：查公开情报并用自己的样本验证</h3>
+        <p class="body-text">搜索后发现一篇公开逆向文章（博客园《我花两个通宵把Soul协议逆成纯Python》）给出了完整签名算法：<strong>标准 MD5 + 两次字符置换 + 两个明文常量</strong>。拿到公式后用我们自己的 72 条真值样本验证：</p>
+        <ul class="dot-list">
+          <li>HTTP 样本 3 批：18 + 14 + 40 = <strong>72/72 全部逐字节一致</strong>；</li>
+          <li>真机 IM 签名样本 10 条：<strong>10/10 复现</strong>；</li>
+          <li>之前自己推出来的 ts nibble 置换公式，正好对应其中的两次字符置换——说明黑盒分析方向没错，只是缺"MD5 前 4 字节交织"这层结构。</li>
+        </ul>
+        <p class="body-text mt-3">这给了一个重要启示：<strong>不要羞于查公开资料，但一定要用自己的真值去验证，并理解每一行。</strong>网上的版本号可能不同（counter/tail 魔数不同），需要用 <code class="inl">parse_params()</code> 从一条自己的真实签名中反解会话参数后复用。</p>
+
+        <h3 class="sub-title">5.4 算法详解</h3>
+        <p class="body-text">结构（<code class="inl">soul_cs_offline.py</code>）：</p>
+        <div class="code-block"><pre><code class="language-python"># cs (18 字节):
+#   b0        = 0x02
+#   b1        = counter          （版本/会话相关，实测 0xad）
+#   b2,b4,b6,b8 = md5(sb2 + b"SoulPowerful")[0:4]      ← headers 段
+#   b3,b5,b7,b9 = 置换后的 ts 四字节                     ← ts 段
+#   b10,b11   = salt             （会话盐，示例 33 80）
+#   b12..b15  = md5(sb3 + hex2 + b"kG@yGB9")[0:4]      ← url 段
+#   b16       = 0x77
+#   b17       = tail             （counter + tail = 0x13b；实测 counter=ad, tail=8e）</code></pre></div>
+        <p class="body-text">核心步骤：</p>
+        <div class="code-block"><pre><code class="language-python">T1 = "42765183"
+PERM1 = [3, 1, 6, 5, 4, 0, 7, 2]
+PERM2 = [1, 4, 7, 6, 2, 5, 3, 0]
+SEC_A = b"SoulPowerful"
+SEC_B = b"kG@yGB9"
+
+W = format(ts_sec &amp; 0xFFFFFFFF, "08x")
+xs = "".join(W[i] for i in PERM1)         # ts 第一次置换
+hex2 = "".join(xs[j] for j in PERM2)      # ts 第二次置换（用于 url 段 md5）
+m1 = md5(sb2 + SEC_A).digest()
+m2 = md5(sb3 + hex2.encode() + SEC_B).digest()
+x = int(xs, 16)
+# 交织输出：b2=m1[0], b3=x_b0, b4=m1[1], b5=x_b1 ...</code></pre></div>
+        <p class="body-text">两个输入串的构造差异：</p>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>场景</th><th><code class="inl">sb2</code>（headers 段）</th><th><code class="inl">sb3</code>（URL 段）</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>HTTP</td>
+                <td><code class="inl">tk、di、sdi、aid、av、at、User-Agent</code> 按 key 的 Java 字典序排序，<strong>只拼 value</strong></td>
+                <td><code class="inl">path + "?" + 排序后的 k=解码后的 value</code>（<code class="inl">&amp;</code> 连接）</td>
+              </tr>
+              <tr>
+                <td>IM</td>
+                <td><code class="inl">deviceId + token + cmdId(18位) + versionName + size</code></td>
+                <td><code class="inl">"IM" + Build.MODEL</code>（如 <code class="inl">IM25102RKBEC</code>）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="body-text">会话参数 <code class="inl">counter / salt / tail</code> 从一条真值反解，整批复用：</p>
+        <div class="code-block"><pre><code class="language-python">def parse_params(real_cs):
+    b = bytes.fromhex(real_cs)
+    return b[1], bytes([b[10], b[11]]), b[17]</code></pre></div>
+        <p class="body-text">验证命令（归档脚本内 <code class="inl">__main__</code>）：</p>
+        <div class="code-block"><pre><code class="language-bash">python soul_cs_offline.py
+# sign_samples.json: counter=ad salt=... tail=8e -&gt; 18/18
+# sign_samples2.json -&gt; 14/14
+# sign_linear.json -&gt; 40/40</code></pre></div>
+
+        <h3 class="sub-title">5.5 坑与细节</h3>
+        <ul class="dot-list">
+          <li><strong>空格与解码口径</strong>：deviceModel 一律去空格；<code class="inl">sb3</code> 以实际发送 URL 为准；query value 要 URL-decode；任何一处不一致，MD5 结果就完全不同。</li>
+          <li><strong>采样污染</strong>：签名内部还用了 <code class="inl">System.currentTimeMillis()</code> 的毫秒信息；采样时若跨秒或只固定秒级 ts，会误以为签名有随机盐。双调用实验（同一次 hook 内同一输入调用两次）证明是纯函数。</li>
+          <li><strong>别把"猜不出"等同于"不可破"</strong>：黑盒失败的原因是"MD5 只取前 4 字节再与 ts 交错"，不按这个结构猜永远命中不了。</li>
+          <li><strong>版本差异</strong>：counter/tail 是与版本相关的魔数；不要硬抄别人文章里的常量，按自己的真值反解。</li>
+        </ul>
+
+        <h3 class="sub-title">5.6 方法论</h3>
+        <ol class="decimal">
+          <li>采集真值样本 → 控制变量扰动 → 判断是哈希 / 分组 / 置换 → 结构假设 → 验证；</li>
+          <li>设定时间盒；黑盒无进展时并行试：公开资料检索、内存 dump 脱壳、继续用动态 RPC；</li>
+          <li>永远用"独立样本全集"回归验证，而不是只验证用于反推的那条。</li>
+        </ol>
+      </section>
+
+      <!-- ===== 阶段五：加密体系 ===== -->
+      <section id="encrypt" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">6</span>
+          阶段五：加密体系与用户 ID 还原
+        </h2>
+
+        <h3 class="sub-title">6.1 加密链</h3>
+        <p class="body-text">用户 ID 加密（<code class="inl">UserIdDESUtils.encryption</code>）是<strong>双层 Base64 + DES/ECB/PKCS5</strong>：</p>
+        <div class="code-block"><pre><code class="language-plaintext">明文 userId（如 "2701845"）
+  → DES/ECB/PKCS5Padding（key = "123!@#za"）→ 8 字节密文
+  → Base64（DESUtil 内部）→ 字符串
+  → Base64 再套一层（UrlBase64）→ 最终 encryptUserId</code></pre></div>
+        <p class="body-text">示例（已验证）：</p>
+        <div class="code-block"><pre><code class="language-plaintext">"2701845"    → b2RvSlVHQ0dhdUE9
+"236016116"  → a2U4TDZRS1JKWkJ1WUNwTVhMR0V3QT09</code></pre></div>
+
+        <h3 class="sub-title">6.2 密钥从哪来（推翻假设）</h3>
+        <ul class="dot-list">
+          <li>一开始以为 <code class="inl">getUserIdKey()</code> 是按用户 / 设备派生的，必须 hook 才能拿；</li>
+          <li>Frida hook <code class="inl">getUserIdKey()</code> 发现它返回 <code class="inl">123!@#zaqXSWqwer</code>，并且在 <code class="inl">libim-lib.so</code> 的偏移 10162 找到了这个明文字符串（该 so 里唯一密码串），确认<strong>硬编码</strong>；</li>
+          <li><code class="inl">DESKeySpec</code> 只取前 8 字节 → 实际 DES key = <code class="inl">123!@#za</code>；</li>
+          <li>同一个 key 也用于消息体加密 <code class="inl">EncryptUtils.encryptMessage()</code>（DES/ECB/PKCS5Padding）。</li>
+        </ul>
+        <p class="body-text mt-3">Python 实现（<code class="inl">soul_encrypt.py</code>，pycryptodome）：</p>
+        <div class="code-block"><pre><code class="language-python">KEY = b"123!@#za"
+DES.new(KEY, DES.MODE_ECB) + pad/unpad
+encrypt_user_id(uid) = b64(b64(DES_ECB_PKCS5(uid)))</code></pre></div>
+
+        <h3 class="sub-title">6.3 方法论</h3>
+        <ul class="dot-list">
+          <li>加密逆向四步：hook 加密调用 → 抓 key/iv/模式 → 追溯 key 来源（常量 / 派生 / 接口下发）→ 离线复现并用真值验证；</li>
+          <li>遇到"看起来不可能"的 key，先搜 so / dex 中的字符串常量（硬编码密钥在移动端很常见）；</li>
+          <li>双层 Base64 的识别：长度异常膨胀（每层 ×1.33），逐层 decode 直到出现可读结构；</li>
+          <li>同一个 App 里加密 key 很可能复用（用户 ID、消息体同 key），找到一个就能串起来。</li>
+        </ul>
+      </section>
+
+      <!-- ===== 阶段六：IM 私有协议 ===== -->
+      <section id="proto" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">7</span>
+          阶段六：IM 私有协议还原
+        </h2>
+
+        <h3 class="sub-title">7.1 协议栈</h3>
+        <div class="code-block"><pre><code class="language-plaintext">HTTPDNS: GET /winterfell/getIpByDomain?domains=im.soulapp.cn
+   ↓ 返回动态 IP:8393
+TCP 连接 im.soulapp.cn:8393
+   ↓ 应用层包 = [7 字节包头][DES 加密后的 protobuf body]
+[7B header] = 0D 02 | bodyLen(大端 4B) | 01
+   ↓ 解密
+CommandMessage(protobuf3)
+   ├─ msgCommand: MsgCommand { type, from, to, timestamp, textMsg }
+   └─ crc: cmdSign（与阶段四同一个 gen_cs 算法）</code></pre></div>
+
+        <h3 class="sub-title">7.2 关键结构</h3>
+        <p class="body-text"><strong>包头（7 字节）</strong>：魔数 <code class="inl">0x0D</code>、版本 <code class="inl">0x02</code>、body 长度（大端 int32）、标记 <code class="inl">0x01</code>。</p>
+        <p class="body-text font-bold text-slate-900 mt-2">CommandMessage 字段：</p>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>字段号</th><th>名称</th><th>类型</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>soulId</td><td>string</td><td>用户 soulId</td></tr>
+              <tr><td>2</td><td>cmdId</td><td>string</td><td>命令 ID（即 msgId，18 位）</td></tr>
+              <tr><td>3</td><td>type</td><td>enum</td><td><code class="inl">MSG(0)</code> 等</td></tr>
+              <tr><td>5</td><td>msgCommand</td><td>message</td><td>消息体</td></tr>
+              <tr><td>18</td><td>clientType</td><td>enum</td><td><code class="inl">APP(0)</code></td></tr>
+              <tr><td>19</td><td>crc</td><td>string</td><td>签名 <code class="inl">cmdSign</code></td></tr>
+              <tr><td>20</td><td>encryptedUserId</td><td>string</td><td>DES 加密的用户 ID</td></tr>
+              <tr><td>25</td><td>timestamp</td><td>int64</td><td>毫秒时间戳</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="body-text"><strong>MsgCommand</strong>：<code class="inl">type(TEXT=0)</code>、<code class="inl">from</code>、<code class="inl">to</code>、<code class="inl">timestamp</code>、<code class="inl">textMsg</code>、<code class="inl">extMap</code>。<br>
+        <strong>TextMsg</strong>：<code class="inl">text(1)</code>、<code class="inl">type(2)</code>。<br>
+        <strong>msgId</strong>：18 位雪花 ID，<strong>前 13 位就是毫秒时间戳</strong>（这也被用来解析本地库时间）。</p>
+
+        <h3 class="sub-title">7.3 组包与签名</h3>
+        <div class="code-block"><pre><code class="language-plaintext">ts_ms = 当前毫秒
+msgId = 18 位（前 13 位时间戳）
+TextMsg   { text, type=0 }
+MsgCommand{ type=0, from=我, to=对方, timestamp=ts_ms, textMsg }
+cmdSign = gen_cs(ts_sec, "IM"+设备型号, deviceId+token+msgId+versionName+size)
+CommandMessage{ soulId, cmdId=msgId, type=0, msgCommand, clientType=0, crc=cmdSign, encryptedUserId, timestamp }
+body = DES_ECB_PKCS5(protobuf(CommandMessage))
+packet = 0D 02 len(body,大端4B) 01 + body</code></pre></div>
+        <p class="body-text">端到端构造结果（存档 <code class="inl">e2e_packet.json</code>）：</p>
+        <div class="code-block"><pre><code class="language-plaintext">MsgCommand 54 B → 签名 → CommandMessage 156 B → DES 加密 160 B → 完整包 167 B
+包头：0d 02 00 00 00 a0 01（bodyLen=160）</code></pre></div>
+
+        <h3 class="sub-title">7.4 验证与未闭环点</h3>
+        <ul class="dot-list">
+          <li>离线签名：历史 72/72、真机 IM 签名 10/10；</li>
+          <li>真机发消息：通过 App 的发送链实际发出，服务端接受并回写落库，msgId 闭环；</li>
+          <li>纯 Python 裸包直连 8393：TCP 能连通（76ms），但发送后服务端返回 0 字节（未握手直接关闭）。原因是缺 <strong>sauth 握手</strong>（<code class="inl">SauthMessage</code> 有 13 个字段：soulId/uid/sid/clientType/...），需要 hook native socket 抓真实握手包或 dump 脱壳后的 so 继续逆；</li>
+          <li>因此最终可用方案是 <strong>Frida 调用 App 内部 Java 发送链</strong>（见阶段八），协议 / 加密 / 签名的逆向成果用于理解和验证链路，而不是直接裸连。</li>
+        </ul>
+
+        <h3 class="sub-title">7.5 方法论</h3>
+        <ul class="dot-list">
+          <li>协议逆向从<strong>包头魔数 + 长度字段</strong>入手，先能切帧，再解 payload；</li>
+          <li>手写 protobuf encoder（<code class="inl">soul_proto.py</code>）零依赖且完全可控，适合发固定结构的小包；理解 wire format（varint、<code class="inl">field&lt;&lt;3|wire_type</code>）是基础；</li>
+          <li>每层都做"编码 → 解码还原"自检，避免上层错误被下层掩盖；</li>
+          <li>面对 HTTPDNS 动态 IP，不要在客户端写死 IP，按业务流程先调调度接口；</li>
+          <li>清楚区分"协议已还原"与"端到端可用"——握手 / 登录态是另一层。</li>
+        </ul>
+      </section>
+
+      <!-- ===== 阶段七：本地数据面 ===== -->
+      <section id="localdb" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">8</span>
+          阶段七：本地数据面 —— ObjectBox 才是消息的真相
+        </h2>
+
+        <h3 class="sub-title">8.1 为什么掉头</h3>
+        <p class="body-text">反编译里看到的 <code class="inl">chat/synchronize/userList / resumeSession / rebuildSession</code> 看起来很美好，但动态验证发现：</p>
+        <ul class="dot-list">
+          <li>hook 冷启动 + 进消息页期间的所有接口，只有 9 个配置类请求；</li>
+          <li>重放那些接口全部 <code class="inl">9000006</code>；</li>
+          <li>结论：它们是<strong>死代码</strong>。</li>
+        </ul>
+        <p class="body-text mt-3">同时抓包里也没有"消息列表"接口。真正数据源是 <strong>App 本地数据库</strong>。这是本次逆向最重要的方向性判断之一：<strong>当 HTTP 层找不到数据时，先怀疑本地缓存（SQLite/Room/ObjectBox/MMKV/文件）。</strong></p>
+
+        <h3 class="sub-title">8.2 定位与格式</h3>
+        <ul class="dot-list">
+          <li>路径：<code class="inl">/data/data/cn.soulapp.android/files/objectbox/2701845db/data.mdb</code>；</li>
+          <li>目录名 <code class="inl">2701845db</code> 中的 <code class="inl">2701845</code> 就是本人明文 userId（由加密 ID 还原）；</li>
+          <li>ObjectBox 是基于 mmap 的 NoSQL，不是 SQLite；<code class="inl">data.mdb</code> 里字符串 / 消息体 / ID 都以特定布局存在；</li>
+          <li>另有一个 SQLite（<code class="inl">chat_&lt;加密ID&gt;</code>）里 <code class="inl">im_user_bean</code> 表存了 9 个会话用户（明文 userId + 加密 ID + 备注），但没有消息表。</li>
+        </ul>
+
+        <h3 class="sub-title">8.3 记录布局</h3>
+        <p class="body-text">ObjectBox 字符串按 propertyId 降序落盘。一条消息记录的大致布局：</p>
+        <div class="code-block"><pre><code class="language-plaintext">[文本] → {"text":"...","type":0,...}(msgBody JSON)
+      → receiverId(5) → senderId(4) → sessionId(3) → msgId(2)</code></pre></div>
+        <ul class="dot-list">
+          <li><code class="inl">sessionId</code> = 我的 userId + 对方 userId 拼接（如 <code class="inl">2701845388335475</code>）；</li>
+          <li><code class="inl">msgId</code> 18 位数字，前 13 位是毫秒时间戳；</li>
+          <li>中文文本在 msgBody 前一段（或 msgBody 的 text 字段里）；</li>
+          <li>同一条消息在文件里可能存在多个历史副本 → 必须按 msgId 去重。</li>
+        </ul>
+
+        <h3 class="sub-title">8.4 解析实现要点（<code class="inl">soul_monitor.py</code>）</h3>
+        <div class="code-block"><pre><code class="language-python">BODY_RE = re.compile(rb'\{"text":".*?"[^}]{0,120}\}')
+# 1) 找到 msgBody JSON
+# 2) 文本：优先 JSON 的 text；否则向前窗口回溯可读 UTF-8 串
+# 3) session：在前后 260 字节窗口里找 me_id + 7~9 位数字
+# 4) 方向：msgBody 之后第一个数字 ID = receiver，第二个 = sender
+# 5) msgId：窗口内 18 位雪花 ID（1 开头）
+# 6) 去重：按 msgId 保留文本最完整的一份</code></pre></div>
+        <p class="body-text"><strong>方向判定</strong>（关键修正）：旧代码把 <code class="inl">msgBody</code> 后的第 1 个 ID 当 sender，导致所有消息方向颠倒。用抓包中"本人手动发出的消息"作 ground truth 对照后确认：落盘顺序是 <code class="inl">receiverId → senderId</code>，所以：</p>
+        <div class="code-block"><pre><code class="language-python">receiver = ids[0]; sender = ids[1]
+direction = "发出" if sender == me_id else "收到" if sender == peer else "?"</code></pre></div>
+        <p class="body-text"><strong>UTF-8 文本提取坑</strong>：向前回溯文本的正则字节类必须同时覆盖：</p>
+        <ul class="dot-list">
+          <li>ASCII <code class="inl">\x20-\x7e</code></li>
+          <li>汉字首字节 <code class="inl">\xe4-\xe9</code>（以及中文标点 <code class="inl">\xe2-\xef</code>）</li>
+          <li>续字节 <code class="inl">\x80-\xbf</code></li>
+        </ul>
+        <p class="body-text">只写 <code class="inl">\xe4-\xe9</code> 会在中文标点（，。？！）处截断；把 <code class="inl">\x80-\xbf</code> 当首字节又会被切碎。</p>
+
+        <h3 class="sub-title">8.5 三个真实坑</h3>
+        <ol class="decimal">
+          <li><strong>方向颠倒</strong>：如 8.4 所述，用真值校验后修正。</li>
+          <li><strong>幽灵副本导致重复回复</strong>：会话表 <code class="inl">lastMsg</code> 预览 / 历史残留记录没有 msgId；解析时被当成新消息（时间显示 <code class="inl">?</code>，指纹从 <code class="inl">id:xxx</code> 变成 <code class="inl">h:hash</code>）。修复：无 msgId 且同 <code class="inl">(peer, text)</code> 已有带 msgId 的正规记录时丢弃该副本。</li>
+          <li><strong>快照不一致 + 文件偏移不稳定</strong>：ObjectBox 会重写文件，<code class="inl">data.mdb</code> 又是边写边读；每次拉到的字节与解析条数会波动（实测 127→113→111）。因此：
+            <ul>
+              <li>增量指纹<strong>必须用 msgId</strong>，绝不用文件偏移 pos；</li>
+              <li>状态里保存已回复指纹集合，宁可偶发漏一轮，也不要重复发送。</li>
+            </ul>
+          </li>
+        </ol>
+
+        <h3 class="sub-title">8.6 方法论</h3>
+        <ol class="decimal">
+          <li>本地库是"免费的数据库"：root 拉文件 + 解析即可，无需登录态 / 签名；</li>
+          <li>逆向路径：找目录（<code class="inl">files/</code> 下看后缀）→ 判格式（<code class="inl">file</code>/<code class="inl">hexdump</code>/<code class="inl">strings</code>）→ 找字段顺序 → 用真值（抓包 / 手动操作）校验方向、时间；</li>
+          <li>解析启发式代码的三道保险：<strong>去重键稳定（msgId）、方向可验证、异常副本可过滤</strong>；</li>
+          <li>区分"消息已同步到本机"与"服务端全量"：读库只能拿到本机已同步的部分。</li>
+        </ol>
+      </section>
+
+      <!-- ===== 阶段八：发送链 ===== -->
+      <section id="send" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">9</span>
+          阶段八：发送链与状态机 —— 全项目最曲折的一战
+        </h2>
+
+        <h3 class="sub-title">9.1 目标：和手动发送完全一致</h3>
+        <p class="body-text">"发出去了"至少有四个层面：</p>
+        <ol class="decimal">
+          <li>本地数据库有记录（界面可见）；</li>
+          <li>进入待 ACK 状态并真正发出网络包；</li>
+          <li>服务端接受（ACK 回来）后状态更新为成功（不转圈）；</li>
+          <li>对方收到并回复。</li>
+        </ol>
+        <p class="body-text">缺任何一环，都会出现"看着发了其实没发"或"一直转圈"。</p>
+
+        <h3 class="sub-title">9.2 弯路时间线（真实故事）</h3>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>尝试</th><th>做法</th><th>结果</th><th>教训</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>反编译猜构造链，调 <code class="inl">e2</code> 等方法</td><td>偶发成功、不落库、经常崩</td><td>反调试下主动调用不可靠；猜入口大概率错</td></tr>
+              <tr><td>2</td><td>让用户手动发消息，hook 全部含 <code class="inl">ImMessage</code> 方法</td><td>捕获 <code class="inl">A0→G→p0→f→Z</code>；复现一次后再次崩</td><td>必须用真实用户操作做 ground truth；反调试是概率性的</td></tr>
+              <tr><td>3</td><td>发现聊天页看不到自动回复：旧链 <code class="inl">A0→G→p0→f→Z</code> 只走网络，不落库</td><td>找到带 <code class="inl">addMemoryMessage</code> 的方法 <code class="inl">u1</code>（当时运行时映射为 <code class="inl">u0</code>），消息可见</td><td>"发出"与"落库"是两件事</td></tr>
+              <tr><td>4</td><td>消息可见但<strong>页面一直转圈</strong></td><td>重新反编译设备当前 6.44.0 APK：<code class="inl">u0</code> 实为 <code class="inl">putDbMsg</code>（只写库、不组包、不发网络、不进待 ACK map）；<code class="inl">A0</code> 会打 <code class="inl">KEY_IS_CMDMSG</code> 标记，ACK 回调 <code class="inl">v0</code> 看到该标记会跳过状态更新</td><td>版本对齐！反编译版本与设备版本不一致会得出完全错误的结论</td></tr>
+              <tr><td>5</td><td>找到 6.44.0 真实完整入口 <code class="inl">ChatManager.B0(ImMessage)</code></td><td>发送成功、落库、状态正常、对方回复</td><td>与用户手动点发送等价的入口</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-title">9.3 6.44.0 的真实发送链与状态机</h3>
+        <div class="code-block"><pre><code class="language-plaintext">构造 ImMessage（msgStatus=1 发送中；msgId 18位；from=我；to=对方；msgType=1）
+        │
+        ▼  ChatManager.B0(im)
+  onMessagePreSend / onMessageSend 拦截检查
+        │
+        ├─ q70.a.a(im) 组包（protobuf + DES + header）
+        ├─ shallowCopy + v() 写入本地 DB（所以界面先出现气泡）
+        ├─ conversation.addMemoryMessage(im, true)（会话内存里也有）
+        ├─ conversation.updateSessionTimeAndLastMsgMemory(...)
+        ├─ G(im)：放入待 ACK map f161949f，并注册延迟重试（what=10）
+        └─ E0(packet) 或 LightExecutor 发网络
+        │
+        ▼  服务端 RESP/ACK
+  v0(true/false, cmdId, acceptedMsgId, ...)
+        ├─ remove = f161949f.remove(cmdId)   ← 只有命中才更新状态！
+        ├─ 若非 KEY_IS_CMDMSG：msgStatus = 成功(z11=true→4，实测落库见 3) / 失败 5
+        ├─ ChatDbManager 落库
+        └─ 通知 UI 回调（停止转圈）</code></pre></div>
+        <p class="body-text"><strong>为什么之前会一直转圈</strong>：</p>
+        <ul class="dot-list">
+          <li>用 <code class="inl">u0</code> 只执行了 <code class="inl">putDbMsg</code> → 消息进了本地库（UI 读到一条 <code class="inl">msgStatus=1</code> 的气泡），但<strong>没进待 ACK map、没发网络</strong>；ACK 永远不会匹配到它，状态永远是 1。</li>
+          <li>用 <code class="inl">A0</code> 旧链会给消息打上 <code class="inl">KEY_IS_CMDMSG</code> 标记 → ACK 回来时 <code class="inl">v0</code> 进入 <code class="inl">else</code> 分支，<strong>跳过 <code class="inl">setMsgStatus</code></strong>，状态同样停在 1。</li>
+        </ul>
+        <p class="body-text"><strong>最终修复</strong>（<code class="inl">frida_rpc_send.js</code>）：优先调用 <code class="inl">mgr.B0(im)</code>，trace 记为 <code class="inl">B0(full:localDb+net)</code>；兼容回退 <code class="inl">u1</code>；最后兜底 <code class="inl">u0+A0+G</code>。历史 16 条卡在 <code class="inl">msgStatus=1</code> 的自动回复记录，通过只读 / 写单条记录的方式改为 <code class="inl">5</code>（发送失败），页面不再无限转圈。</p>
+
+        <h3 class="sub-title">9.4 验证</h3>
+        <ul class="dot-list">
+          <li>发送给"粘人精"（388335475）：<code class="inl">B0</code> 返回成功、落库状态更新、气泡无转圈、对方正常收到并回复；</li>
+          <li>另向 185703069 回复也成功；</li>
+          <li>数据库里新消息状态不再是 1；日志 trace 显示 <code class="inl">B0(full:localDb+net)</code>。</li>
+        </ul>
+
+        <h3 class="sub-title">9.5 反调试约束下的工程自愈（<code class="inl">frida_sender.py</code>）</h3>
+        <ul class="dot-list">
+          <li>自动检查设备上 <code class="inl">rusda-server</code> 是否存活；没有则通过 Magisk <code class="inl">su -c "server -D &amp;"</code> 以 root 拉起；</li>
+          <li>server 曾崩溃过 → 先 <code class="inl">am force-stop</code> App 再 <code class="inl">monkey</code> 拉起，清除僵死 agent，等待稳定后 attach；</li>
+          <li>发送异常分类：<code class="inl">script has been destroyed</code> / <code class="inl">process not found</code> / <code class="inl">permission denied</code> → 触发重连 / 重启；</li>
+          <li>单例常驻 <code class="inl">FridaSender</code>，避免反复 spawn/detach。</li>
+        </ul>
+
+        <h3 class="sub-title">9.6 方法论</h3>
+        <ol class="decimal">
+          <li><strong>入口靠 hook 真实操作，不靠猜</strong>；</li>
+          <li><strong>版本对齐是第一原则</strong>：反编译的 APK 必须和运行时版本一致，方法名以运行时反射为准；</li>
+          <li><strong>UI 行为背后是状态机</strong>：转圈 = <code class="inl">msgStatus=1</code> 没人改；去查谁写状态、谁在读状态、状态更新前提是什么；</li>
+          <li><strong>"一次成功"不等于稳定</strong>：概率性反调试下的偶发成功不能作为方案；</li>
+          <li><strong>给每条链路留 trace</strong>，排查时先看 trace 落在哪一步。</li>
+        </ol>
+      </section>
+
+      <!-- ===== 阶段九：自动化 ===== -->
+      <section id="auto" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">10</span>
+          阶段九：自动化工程化
+        </h2>
+
+        <h3 class="sub-title">10.1 数据流</h3>
+        <div class="code-block"><pre><code class="language-plaintext">定时轮询
+  → adb su -c cat data.mdb（拉库快照）
+  → parse_messages（去重、方向、幽灵副本过滤）
+  → 状态对比：只挑新的"收到"消息（指纹=id:msgId）
+  → LLM 生成回复（DeepSeek + 注入的人设/话术提示词）
+  → 逐条随机等待 3~8 秒
+  → frida_sender.send(peer, text) → App.B0(ImMessage)
+  → 成功后写 reply_state.json，并追加 reply_logs/&lt;昵称&gt;_&lt;peer&gt;.jsonl</code></pre></div>
+
+        <h3 class="sub-title">10.2 关键工程设计</h3>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>机制</th><th>目的</th><th>实现</th></tr></thead>
+            <tbody>
+              <tr><td>首次基线冻结</td><td>防止启动后把历史消息全部回复</td><td>第一次运行把当前所有"收到"消息指纹写入已回复集合并落盘</td></tr>
+              <tr><td>幂等指纹</td><td>防重复回复</td><td>优先 <code class="inl">id:msgId</code>；无 msgId 用内容 hash</td></tr>
+              <tr><td>独立状态文件</td><td>dry-run 不污染真实状态</td><td><code class="inl">reply_state_dryrun.json</code> vs <code class="inl">reply_state.json</code></td></tr>
+              <tr><td>失败重试上限</td><td>防死循环</td><td><code class="inl">max_retry_per_msg=3</code></td></tr>
+              <tr><td>只回"收到"</td><td>防自问自答</td><td>排除 <code class="inl">direction=="发出"</code></td></tr>
+              <tr><td>随机间隔 / 单轮上限</td><td>近似真人节奏、防刷屏</td><td><code class="inl">uniform(3,8)</code> 秒；<code class="inl">max_replies_per_round=20</code></td></tr>
+              <tr><td>白 / 黑名单</td><td>限定回复对象</td><td>按对方 ID 过滤</td></tr>
+              <tr><td>分用户会话日志</td><td>可审计、便于复盘</td><td><code class="inl">reply_logs/&lt;昵称&gt;_&lt;id&gt;.jsonl</code></td></tr>
+              <tr><td>发送自愈</td><td>抗反调试 / 进程崩溃</td><td>自动拉起 server、重启 App、重连</td></tr>
+              <tr><td>LLM 降级</td><td>无 key 也能联调</td><td>自动退回 mock 回复</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-title">10.3 使用命令</h3>
+        <div class="code-block"><pre><code class="language-bash">cd E:/WorkBuddy/2026-12-11-23-47-34/soul_libs
+PY=C:/Users/HaleSea/AppData/Local/Programs/Python/Python315/python.exe
+
+# 链路自测
+$PY frida_sender.py 388335475 "测试消息"
+# 预览（不发送）
+$PY soul_auto_reply.py --once --dry-run
+# 真发一轮 / 常驻
+$PY soul_auto_reply.py --once
+$PY soul_auto_reply.py --interval 30</code></pre></div>
+
+        <h3 class="sub-title">10.4 LLM 提示词工程</h3>
+        <p class="body-text">"狗头军师"这类 WorkBuddy skill 是对话里的方法论，不是可被后台 Python <code class="inl">import</code> 的函数。落地方式是把其话术原则（每条一个主动作：承接情绪 / 降压 / 调侃 / 轻推 / 邀约 / 收线；接-放-给-抛结构；吸引不讨好；给对方台阶；看反馈校准）压缩进 <code class="inl">llm_config.json</code> 的 <code class="inl">system_prompt</code>，由 DeepSeek 按此生成。提示词要求"只输出一条可直接发送的中文回复（20-60字）"。</p>
+
+        <h3 class="sub-title">10.5 方法论</h3>
+        <p class="body-text">自动化系统六件套：<strong>幂等、基线、可观测、降级、自愈、隔离</strong>。<br>能手动成功只是 0 到 1；要有状态隔离（dry-run）、失败退路（重试上限）、环境自愈（server/App 重启），才敢常驻运行。</p>
+      </section>
+
+      <!-- ===== 11 踩坑速查表 ===== -->
+      <section id="pitfalls" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">11</span>
+          踩坑速查表
+        </h2>
+
+        <div class="grid md:grid-cols-2 gap-3 mt-2">
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">1</span></div><div><div class="font-semibold text-slate-900 text-sm">winterfell 域名 CONNECT 失败</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>HTTPDNS 专用域名，普通 DNS 解析不到。<br><strong class="text-emerald-700">解决：</strong>抓 /winterfell/getIpByDomain 拿真实 IP；按 port 过滤。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">2</span></div><div><div class="font-semibold text-slate-900 text-sm">开了 SSL Proxying 仍抓不到聊天</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>8393 直连 socket 绕过代理 + 长连接复用。<br><strong class="text-emerald-700">解决：</strong>VPN 抓包或 tcpdump；杀 App 重建连接。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">3</span></div><div><div class="font-semibold text-slate-900 text-sm">以为 aigc 接口返回聊天记录</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong><code class="inl">chatMsgList</code> 是请求体里上传的上下文。<br><strong class="text-emerald-700">解决：</strong>先看响应体再下结论。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">4</span></div><div><div class="font-semibold text-slate-900 text-sm">广场请求 500</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>query 被二次 URL 编码（%255B）。<br><strong class="text-emerald-700">解决：</strong>原样拼接已编码的 query。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">5</span></div><div><div class="font-semibold text-slate-900 text-sm">反编译方法名与运行时对不上</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>版本不同 / 混淆映射差异。<br><strong class="text-emerald-700">解决：</strong>拉设备当前 APK 重新反编译；运行时反射确认。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">6</span></div><div><div class="font-semibold text-slate-900 text-sm">ptrace getregs busy / 32-bit 报错</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>server 架构与设备不匹配。<br><strong class="text-emerald-700">解决：</strong>用 x86_64 server。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">7</span></div><div><div class="font-semibold text-slate-900 text-sm">attach 权限拒绝</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>server 非 root。<br><strong class="text-emerald-700">解决：</strong>Magisk <code class="inl">su -c</code> 启动。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">8</span></div><div><div class="font-semibold text-slate-900 text-sm">attach 超时</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>进程名 15 字符截断。<br><strong class="text-emerald-700">解决：</strong><code class="inl">pidof</code> 后按 PID attach。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">9</span></div><div><div class="font-semibold text-slate-900 text-sm">SIGSEGV 0xdead9001</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>libIncite 反调试，主动调 native / 枚举。<br><strong class="text-emerald-700">解决：</strong>只读反射、被动 hook、避免 native 调用。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">10</span></div><div><div class="font-semibold text-slate-900 text-sm">script has been destroyed</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>server 崩溃后 App 内残留僵死 agent。<br><strong class="text-emerald-700">解决：</strong>force-stop App 后重启 server 再连。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">11</span></div><div><div class="font-semibold text-slate-900 text-sm">两次采样 cs 不同，以为有随机盐</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>毫秒时间戳混入 / 跨秒 ts 变化。<br><strong class="text-emerald-700">解决：</strong>固定全输入；同秒内双调用验证。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">12</span></div><div><div class="font-semibold text-slate-900 text-sm">黑盒穷举哈希全失败</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>实际是 MD5 前 4 字节与 ts 置换交织。<br><strong class="text-emerald-700">解决：</strong>查公开资料并按自己样本验证；反解会话参数。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">13</span></div><div><div class="font-semibold text-slate-900 text-sm">解密用户 ID 总失败</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>误以为是单层 Base64。<br><strong class="text-emerald-700">解决：</strong>双层 Base64 + DES/ECB/PKCS5；key 取前 8 字节。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">14</span></div><div><div class="font-semibold text-slate-900 text-sm">消息方向全反</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>落盘顺序 receiverId → senderId。<br><strong class="text-emerald-700">解决：</strong>用抓包真值校准。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">15</span></div><div><div class="font-semibold text-slate-900 text-sm">文本被截断</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>正则字节类漏中文标点 / 续字节。<br><strong class="text-emerald-700">解决：</strong>用 <code class="inl">[\x20-\x7e\xe2-\xef\x80-\xbf]</code>。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">16</span></div><div><div class="font-semibold text-slate-900 text-sm">同一句话回复两次</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>无 msgId 的会话预览副本被当成新消息。<br><strong class="text-emerald-700">解决：</strong>过滤无 msgId 且已有同 (peer,text) 正规记录的副本。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">17</span></div><div><div class="font-semibold text-slate-900 text-sm">聊天页看不到自动回复</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>发送链只发网络不落库。<br><strong class="text-emerald-700">解决：</strong>使用包含 addMemoryMessage 的完整入口。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">18</span></div><div><div class="font-semibold text-slate-900 text-sm">气泡一直转圈</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong><code class="inl">u0</code> 仅 putDbMsg；或 <code class="inl">A0</code> 的 KEY_IS_CMDMSG 跳过状态更新。<br><strong class="text-emerald-700">解决：</strong>用真实完整入口 <code class="inl">B0</code>。</p></div></div></div>
+          <div class="pitfall-card fade-in"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><span class="text-orange-600 font-bold text-xs">19</span></div><div><div class="font-semibold text-slate-900 text-sm">每次解析条数波动</div><p class="text-xs md:text-sm text-slate-600 mt-1"><strong class="text-slate-700">根因：</strong>ObjectBox 边写边读、文件重写。<br><strong class="text-emerald-700">解决：</strong>增量用 msgId 指纹，不用文件偏移。</p></div></div></div>
+        </div>
+      </section>
+
+      <!-- ===== 12 十条经验 ===== -->
+      <section id="summary" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">12</span>
+          十条可迁移的逆向经验
+        </h2>
+        <div class="grid md:grid-cols-2 gap-3 mt-2">
+          <div class="pitfall-card"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center shrink-0"><span class="text-blue-600 font-bold text-xs">1</span></div><div><div class="font-semibold text-slate-900 text-sm">先建模再动手</div><p class="text-xs md:text-sm text-slate-600 mt-1">先画清数据流（HTTP / 长连接 / 本地库 / native），不要一上来就 hook。</p></div></div></div>
+          <div class="pitfall-card"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center shrink-0"><span class="text-blue-600 font-bold text-xs">2</span></div><div><div class="font-semibold text-slate-900 text-sm">证据链优先</div><p class="text-xs md:text-sm text-slate-600 mt-1">每个结论配一个真值样本或实验（抓包、日志、DB 记录、双调用）。</p></div></div></div>
+          <div class="pitfall-card"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center shrink-0"><span class="text-blue-600 font-bold text-xs">3</span></div><div><div class="font-semibold text-slate-900 text-sm">控制变量法</div><p class="text-xs md:text-sm text-slate-600 mt-1">改一个输入看输出变化——既能判签名绑定范围，也能拆哈希结构。</p></div></div></div>
+          <div class="pitfall-card"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center shrink-0"><span class="text-blue-600 font-bold text-xs">4</span></div><div><div class="font-semibold text-slate-900 text-sm">Ground truth 是捷径</div><p class="text-xs md:text-sm text-slate-600 mt-1">手动发一条、抓一次包、对照真实 DB 记录，能瞬间纠正方向错误（消息方向、签名输入）。</p></div></div></div>
+          <div class="pitfall-card"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center shrink-0"><span class="text-blue-600 font-bold text-xs">5</span></div><div><div class="font-semibold text-slate-900 text-sm">静态提出假设，动态验证结论</div><p class="text-xs md:text-sm text-slate-600 mt-1">反编译给地图，Frida 给坐标；版本不一致时以运行时为准。</p></div></div></div>
+          <div class="pitfall-card"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center shrink-0"><span class="text-blue-600 font-bold text-xs">6</span></div><div><div class="font-semibold text-slate-900 text-sm">善于掉头</div><p class="text-xs md:text-sm text-slate-600 mt-1">HTTP 找不到 → 私有 TCP；接口是死代码 → 本地库；黑盒反推不动 → 公开资料 / 内存 dump。别在一条死路耗到底。</p></div></div></div>
+          <div class="pitfall-card"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center shrink-0"><span class="text-blue-600 font-bold text-xs">7</span></div><div><div class="font-semibold text-slate-900 text-sm">时间盒</div><p class="text-xs md:text-sm text-slate-600 mt-1">给每个尝试设定成本上限；同时并行多条路线（黑盒 / 公开资料 / IDA）。</p></div></div></div>
+          <div class="pitfall-card"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center shrink-0"><span class="text-blue-600 font-bold text-xs">8</span></div><div><div class="font-semibold text-slate-900 text-sm">版本对齐</div><p class="text-xs md:text-sm text-slate-600 mt-1">APK、so、设备运行时是同一版本；否则符号漂移会把人带沟里（u0/u1/B0 教训）。</p></div></div></div>
+          <div class="pitfall-card"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center shrink-0"><span class="text-blue-600 font-bold text-xs">9</span></div><div><div class="font-semibold text-slate-900 text-sm">UI 异常 = 状态机问题</div><p class="text-xs md:text-sm text-slate-600 mt-1">转圈 / 不显示，先查状态字段和回调链路，而不是先怀疑网络。</p></div></div></div>
+          <div class="pitfall-card"><div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center shrink-0"><span class="text-blue-600 font-bold text-xs">10</span></div><div><div class="font-semibold text-slate-900 text-sm">工程闭环</div><p class="text-xs md:text-sm text-slate-600 mt-1">幂等 + 基线 + 自愈 + 日志，才能把"能跑一次"变成"能长期跑"。</p></div></div></div>
+        </div>
+      </section>
+
+      <!-- ===== 13 Checklist ===== -->
+      <section id="checklist" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">13</span>
+          复现 Checklist（换一个 App 也能照着走）
+        </h2>
+
+        <p class="body-text font-bold text-slate-900 mt-2">观测</p>
+        <div class="grid gap-2 mt-2">
+          <label class="chk"><input type="checkbox"><span>代理抓包 + 证书绕过；.chls / 流量解析脚本；先看响应体</span></label>
+          <label class="chk"><input type="checkbox"><span>识别长连接（CONNECT / 非标端口 / HTTPDNS）；准备 tcpdump / Wireshark</span></label>
+          <label class="chk"><input type="checkbox"><span>控制变量测签名绑定：改 body / 改 query / 删 header 看错误码</span></label>
+        </div>
+
+        <p class="body-text font-bold text-slate-900 mt-5">静态</p>
+        <div class="grid gap-2 mt-2">
+          <label class="chk"><input type="checkbox"><span>拉设备当前版本 APK（注意 versionName）</span></label>
+          <label class="chk"><input type="checkbox"><span>jadx 全量 + <code class="inl">--single-class</code> 辅助；找网络拦截器 / 签名工具 / 加密工具</span></label>
+          <label class="chk"><input type="checkbox"><span>检索 URL、常量、native 声明；区分活接口与死代码（待动态验证）</span></label>
+        </div>
+
+        <p class="body-text font-bold text-slate-900 mt-5">动态</p>
+        <div class="grid gap-2 mt-2">
+          <label class="chk"><input type="checkbox"><span>对齐 frida PC / 设备 / ABI / root 四要素</span></label>
+          <label class="chk"><input type="checkbox"><span>探测反调试触发边界（哪些只读安全、哪些主动调用会崩）</span></label>
+          <label class="chk"><input type="checkbox"><span>被动 hook 抓真值样本（签名四元组、真实用户操作调用序列）</span></label>
+          <label class="chk"><input type="checkbox"><span>需要时 RPC 服务化，注意 export 命名小写</span></label>
+        </div>
+
+        <p class="body-text font-bold text-slate-900 mt-5">算法与协议</p>
+        <div class="grid gap-2 mt-2">
+          <label class="chk"><input type="checkbox"><span>采集样本 → 结构假设 → 字节 / 位置分析 → 验证全集</span></label>
+          <label class="chk"><input type="checkbox"><span>加密：hook Cipher 拿 key / 模式 → 搜 so 字符串 → 离线验证</span></label>
+          <label class="chk"><input type="checkbox"><span>协议：包头魔数 / 长度 → protobuf 字段表 → 分层自检</span></label>
+          <label class="chk"><input type="checkbox"><span>明确未闭环点（如 sauth 握手），评估是否需要继续投入</span></label>
+        </div>
+
+        <p class="body-text font-bold text-slate-900 mt-5">数据面</p>
+        <div class="grid gap-2 mt-2">
+          <label class="chk"><input type="checkbox"><span>找不到 HTTP 接口时，查本地缓存（SQLite/Room/ObjectBox/MMKV/文件）</span></label>
+          <label class="chk"><input type="checkbox"><span>root 拉文件；判断格式；还原字段顺序；用真值校验方向 / 时间</span></label>
+          <label class="chk"><input type="checkbox"><span>指纹用稳定 ID；过滤幽灵副本；做幂等</span></label>
+        </div>
+
+        <p class="body-text font-bold text-slate-900 mt-5">发送与工程</p>
+        <div class="grid gap-2 mt-2">
+          <label class="chk"><input type="checkbox"><span>入口以真实用户操作 hook 为准；核对状态机（发送中 / 成功 / 失败、ACK map、重试）</span></label>
+          <label class="chk"><input type="checkbox"><span>本地落库 + 网络 + UI 状态三合一才算完整</span></label>
+          <label class="chk"><input type="checkbox"><span>工程化：基线冻结、dry-run、重试上限、白名单、分用户日志、自愈</span></label>
+        </div>
+      </section>
+
+      <!-- ===== 14 文件索引 ===== -->
+      <section id="files" class="doc-section reveal">
+        <h2 class="sec-title">
+          <span class="step-number text-2xl">14</span>
+          关键文件与证据索引
+        </h2>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>内容</th><th>位置</th></tr></thead>
+            <tbody>
+              <tr><td>自动回复使用说明</td><td><code class="inl">soul_libs/自动回复_使用说明.md</code></td></tr>
+              <tr><td>端到端验证报告（离线构造 + 签名 10/10）</td><td><code class="inl">soul_libs/端到端验证报告.md</code></td></tr>
+              <tr><td>最终发送 RPC（<code class="inl">B0</code>）与 Frida 客户端</td><td><code class="inl">soul_libs/frida_rpc_send.js</code>、<code class="inl">soul_libs/frida_sender.py</code></td></tr>
+              <tr><td>主控与监控解析</td><td><code class="inl">soul_libs/soul_auto_reply.py</code>、<code class="inl">soul_libs/soul_monitor.py</code></td></tr>
+              <tr><td>6.44.0 反编译关键类</td><td><code class="inl">soul_decompiled_644/sources/cn/soulapp/imlib/ChatManager.java</code></td></tr>
+              <tr><td>签名 / 加密 / 协议离线实现</td><td><code class="inl">soul_libs/_archive/07_history_scripts/{soul_cs_offline.py, soul_encrypt.py, soul_proto.py}</code></td></tr>
+              <tr><td>IM 私有协议规格</td><td><code class="inl">soul_libs/_archive/08_other_docs/Soul_IM私有协议逆向规格.md</code></td></tr>
+              <tr><td>HTTP 中间层客户端</td><td><code class="inl">soul_midlayer/{soul_square.py, soul_message.py}</code></td></tr>
+              <tr><td>历史样本与日志</td><td><code class="inl">soul_libs/_archive/{04_logs, 05_samples_json, 06_history_frida_js}</code></td></tr>
+              <tr><td>每日工作记忆（细节最全）</td><td><code class="inl">.workbuddy/memory/2026-12-12.md ~ 2026-12-16.md</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-title">关键常量速查（仅限本账号 / 本版本学习使用）</h3>
+        <div class="code-block"><pre><code class="language-plaintext">设备/环境：Soul 6.44.0，x86_64 模拟器，frida 16.2.1，rusda-server 16.2.1 x86_64
+对象 ID ：本人 2701845（加密 b2RvSlVHQ0dhdUE9）
+DES key ："123!@#za"（来源串 "123!@#zaqXSWqwer"，libim-lib.so）
+签名常量：SEC_A="SoulPowerful"，SEC_B="kG@yGB9"
+          PERM1=[3,1,6,5,4,0,7,2]，PERM2=[1,4,7,6,2,5,3,0]
+          本会话 counter=0xad, salt=33 80, tail=0x8e（用真值反解复用）
+协议    ：TCP im.soulapp.cn:8393；包头 0D 02 len(4B大端) 01
+本地库  ：/data/data/cn.soulapp.android/files/objectbox/2701845db/data.mdb</code></pre></div>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<!-- 法律声明 -->
+<section id="legal" class="py-10 md:py-12 bg-gradient-to-r from-red-50 to-orange-50 border-y border-red-100">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-start gap-3 md:gap-4">
+      <div class="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-red-100 flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5 md:w-6 md:h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h3 class="text-base md:text-lg font-bold text-red-900 mb-2">⚠️ 边界与合规</h3>
+        <p class="text-red-800 text-xs md:text-sm mb-2.5"><strong>仅用于技术学习与个人研究，请勿用于任何违反平台规则与法律法规的用途。</strong></p>
+        <ul class="text-xs md:text-sm text-red-700 space-y-1">
+          <li>• 本文所有实验均在本人账号、本人设备上进行，文中接口、协议、密钥、样本均来自本人账号与模拟器环境</li>
+          <li>• 请勿将本文中的密钥、签名算法、接口用于批量注册、骚扰、营销、爬取他人隐私</li>
+          <li>• 高频请求、伪造身份、绕过风控可能带来封号与法律风险；涉及他人数据时应取得授权</li>
+          <li>• 遵守《网络安全法》《数据安全法》《个人信息保护法》</li>
+        </ul>
+        <p class="text-red-800 text-xs md:text-sm mt-2.5 font-medium">逆向技术本身是中性工具，使用边界取决于使用者的目的与方式。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 页脚 -->
+<footer class="py-10 md:py-12 bg-slate-900 text-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="text-center">
+      <div class="flex items-center justify-center gap-2 mb-4">
+        <div class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+          <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l-4 3 4 3m8-6l4 3-4 3M13 5l-2 14"/>
+          </svg>
+        </div>
+        <span class="font-bold text-lg md:text-xl">Soul 逆向笔记</span>
+      </div>
+      <p class="text-slate-400 text-xs md:text-sm mb-5 max-w-md mx-auto px-2">
+        Soul App 6.44.0 逆向全流程学习笔记 · 从抓包侦察到自动回复系统 · 2026-12-12 ~ 2026-12-17
+      </p>
+      <div class="pt-5 border-t border-slate-800 text-slate-500 text-xs md:text-sm">
+        <p>© 2026 技术作品集 · 用于教学与技术展示</p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- 移动端底部导航 -->
+<nav class="mobile-nav fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-t border-slate-200 flex items-center justify-around">
+  <a href="#overview" class="mobile-nav-link flex flex-col items-center justify-center py-2 px-2 text-slate-500 transition-colors min-w-0">
+    <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+    <span class="text-[10px]">概览</span>
+  </a>
+  <a href="#stage1" class="mobile-nav-link flex flex-col items-center justify-center py-2 px-2 text-slate-500 transition-colors min-w-0">
+    <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+    <span class="text-[10px]">阶段</span>
+  </a>
+  <a href="#pitfalls" class="mobile-nav-link flex flex-col items-center justify-center py-2 px-2 text-slate-500 transition-colors min-w-0">
+    <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+    <span class="text-[10px]">避坑</span>
+  </a>
+  <a href="#summary" class="mobile-nav-link flex flex-col items-center justify-center py-2 px-2 text-slate-500 transition-colors min-w-0">
+    <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+    <span class="text-[10px]">总结</span>
+  </a>
+  <a href="#legal" class="mobile-nav-link flex flex-col items-center justify-center py-2 px-2 text-slate-500 transition-colors min-w-0">
+    <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+    <span class="text-[10px]">合规</span>
+  </a>
+</nav>
+
+<!-- 返回顶部 -->
+<button id="to-top" aria-label="返回顶部" title="返回顶部">&#8593;</button>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 代码高亮 */
+  if (typeof hljs !== 'undefined') { hljs.highlightAll(); }
+
+  /* 阅读进度 + 返回顶部 */
+  var bar = document.getElementById('rp-bar');
+  var toTop = document.getElementById('to-top');
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var st = h.scrollTop || document.body.scrollTop;
+    bar.style.width = (max > 0 ? st / max * 100 : 0).toFixed(2) + '%';
+    toTop.classList.toggle('show', st > 500);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+  toTop.addEventListener('click', function(){
+    window.scrollTo({top:0, behavior: reduce ? 'auto' : 'smooth'});
+  });
+
+  /* 滚动进场 */
+  var revealSel = '.doc-section, .stage-card, .callout, .timeline-item, .chk, blockquote.quote, .table-wrap, .pitfall-card';
+  var items = document.querySelectorAll(revealSel);
+  if (reduce || !('IntersectionObserver' in window)){
+    items.forEach(function(el){ el.classList.add('reveal','in'); });
+  } else {
+    items.forEach(function(el){ el.classList.add('reveal'); });
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, {threshold:.08, rootMargin:'0px 0px -6% 0px'});
+    items.forEach(function(el){ io.observe(el); });
+  }
+
+  /* 目录 scroll-spy */
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc-link'));
+  var map = {};
+  links.forEach(function(a){ var id = a.getAttribute('href').slice(1); if (id) map[id] = a; });
+  var secs = document.querySelectorAll('section[id]');
+  if ('IntersectionObserver' in window){
+    var spy = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){
+          links.forEach(function(a){ a.classList.remove('active'); });
+          var a = map[e.target.id];
+          if (a) a.classList.add('active');
+        }
+      });
+    }, {rootMargin:'-15% 0px -70% 0px', threshold:0});
+    secs.forEach(function(s){ spy.observe(s); });
+  }
+
+  /* 代码块复制按钮 */
+  document.querySelectorAll('.code-block').forEach(function(pre){
+    var btn = document.createElement('button');
+    btn.className = 'copy-btn'; btn.type = 'button'; btn.textContent = '复制';
+    btn.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var target = pre.querySelector('code') ? pre.querySelector('code').innerText : pre.innerText;
+      function done(){
+        btn.textContent = '已复制'; btn.classList.add('done');
+        setTimeout(function(){ btn.textContent = '复制'; btn.classList.remove('done'); }, 1600);
+      }
+      if (navigator.clipboard){
+        navigator.clipboard.writeText(target).then(done).catch(function(){});
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  /* 移动端导航高亮 */
+  var mobileLinks = document.querySelectorAll('.mobile-nav-link');
+  window.addEventListener('scroll', function(){
+    var current = '';
+    secs.forEach(function(s){
+      var r = s.getBoundingClientRect();
+      if (r.top <= 100) current = s.id;
+    });
+    mobileLinks.forEach(function(link){
+      link.classList.remove('text-blue-600');
+      link.classList.add('text-slate-500');
+      if (link.getAttribute('href').substring(1) === current){
+        link.classList.add('text-blue-600');
+        link.classList.remove('text-slate-500');
+      }
+    });
+  }, {passive:true});
+
+  /* 平滑滚动（修正锚点偏移） */
+  document.querySelectorAll('a[href^="#"]').forEach(function(anchor){
+    anchor.addEventListener('click', function(e){
+      var targetId = this.getAttribute('href');
+      var target = document.querySelector(targetId);
+      if (target){
+        e.preventDefault();
+        var navH = 64;
+        var pos = target.getBoundingClientRect().top + window.pageYOffset - navH;
+        window.scrollTo({top:pos, behavior: reduce ? 'auto' : 'smooth'});
+      }
+    });
+  });
+});
+</script>
+
+</body>
+</html>
