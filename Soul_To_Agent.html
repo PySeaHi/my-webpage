@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<title>Soul App 6.44.0 逆向全流程学习笔记 | 技术作品集</title>
+<title>某社交 App 逆向全流程学习笔记 | 技术作品集</title>
 <script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
@@ -235,7 +235,7 @@ blockquote.quote strong{color:#0f172a;}
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l-4 3 4 3m8-6l4 3-4 3M13 5l-2 14"/>
           </svg>
         </div>
-        <span class="font-bold text-base md:text-lg text-slate-900">Soul 逆向笔记</span>
+        <span class="font-bold text-base md:text-lg text-slate-900">逆向笔记</span>
       </div>
       <div class="hidden md:flex items-center gap-6 desktop-only">
         <a href="#overview" class="nav-link text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">项目概览</a>
@@ -278,7 +278,7 @@ blockquote.quote strong{color:#0f172a;}
       </div>
 
       <h1 class="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-black text-slate-900 leading-tight mb-5 fade-in" style="animation-delay:.2s">
-        Soul App 6.44.0 逆向全流程
+        App 6.44.0 逆向全流程
         <span class="block section-title mt-1">从抓包侦察到自动回复系统</span>
       </h1>
 
@@ -363,7 +363,7 @@ blockquote.quote strong{color:#0f172a;}
           <span class="step-number text-2xl">0</span>
           先复述需求：这不是一份流水账
         </h2>
-        <p class="body-text">这次要做的不是"我做了哪些操作"的日志，而是一份<strong>可迁移的逆向学习文档</strong>。以 Soul 6.44.0 为主线，按真实逆向流程逐阶段拆解：</p>
+        <p class="body-text">这次要做的不是"我做了哪些操作"的日志，而是一份<strong>可迁移的逆向学习文档</strong>。以 6.44.0 为主线，按真实逆向流程逐阶段拆解：</p>
         <ol class="decimal">
           <li><strong>每一步的目标是什么</strong>——为什么在这个节点要抓包 / 反编译 / 上 Frida？</li>
           <li><strong>用了什么工具与命令</strong>——能照着复现；</li>
@@ -391,7 +391,7 @@ blockquote.quote strong{color:#0f172a;}
 │  Charles(.chls)   tcpdump/Wireshark   adb logcat   Frida hook  │
 └────────────────────────────────────────────────────────────────┘
                               │ 观察/验证
-┌──────────────────────── Soul App 6.44.0 ────────────────────────┐
+┌──────────────────────── App 6.44.0 ────────────────────────┐
 │  UI  →  ChatManager（发送入口 B0 / 待ACK map / 重试 / ACK 回调） │
 │        ├─→ 本地 ObjectBox：objectbox/2701845db/data.mdb         │
 │        └─→ IM 私有 TCP：im.soulapp.cn:8393（protobuf + DES）     │
@@ -471,7 +471,7 @@ blockquote.quote strong{color:#0f172a;}
         <h3 class="sub-title">2.1 目标</h3>
         <p class="body-text">回答三个问题：</p>
         <ol class="decimal">
-          <li>Soul 的客户端和服务器之间有哪些通道？</li>
+          <li>APP 的客户端和服务器之间有哪些通道？</li>
           <li>发消息、收消息、拉会话分别走哪个通道？</li>
           <li>每个 HTTP 接口的签名绑定哪些输入（这决定了能否改参数重放 / 翻页）？</li>
         </ol>
@@ -560,7 +560,7 @@ blockquote.quote strong{color:#0f172a;}
         <p class="body-text">抓包只能看到"外面"，需要从 APK 里找到：签名、加密、接口定义、IM 数据结构、数据库实体。</p>
         <p class="body-text mt-3 font-bold text-slate-900">版本对齐（血泪教训）：</p>
         <ul class="dot-list">
-          <li>模拟器里实际装的是 <strong>Soul 6.44.0</strong>（从 <code class="inl">pm path</code> 拿到 <code class="inl">/data/app/.../base.apk</code>，167MB）；</li>
+          <li>模拟器里实际装的是 <strong>APP 6.44.0</strong>（从 <code class="inl">pm path</code> 拿到 <code class="inl">/data/app/.../base.apk</code>，167MB）；</li>
           <li>工作区里早先的 <code class="inl">soul_decompiled/</code> 是另一个版本，类名、字段、方法逻辑都对不上（后面吃过大亏）；</li>
           <li>正确做法：先从设备拉取当前 <code class="inl">base.apk</code>（root <code class="inl">su -c cp</code> 出来再 <code class="inl">adb pull</code>），再反编译到独立目录。</li>
         </ul>
@@ -1283,10 +1283,10 @@ DES key ："123!@#za"（来源串 "123!@#zaqXSWqwer"，libim-lib.so）
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l-4 3 4 3m8-6l4 3-4 3M13 5l-2 14"/>
           </svg>
         </div>
-        <span class="font-bold text-lg md:text-xl">Soul 逆向笔记</span>
+        <span class="font-bold text-lg md:text-xl">逆向笔记</span>
       </div>
       <p class="text-slate-400 text-xs md:text-sm mb-5 max-w-md mx-auto px-2">
-        Soul App 6.44.0 逆向全流程学习笔记 · 从抓包侦察到自动回复系统 · 2026-12-12 ~ 2026-12-17
+        App 6.44.0 逆向全流程学习笔记 · 从抓包侦察到自动回复系统 · 2026-12-12 ~ 2026-12-17
       </p>
       <div class="pt-5 border-t border-slate-800 text-slate-500 text-xs md:text-sm">
         <p>© 2026 技术作品集 · 用于教学与技术展示</p>
